@@ -17,7 +17,7 @@
 <style>
 :root{--y:#ffd60a;--g:#30d158;--r:#ff453a;--glass:rgba(30,30,32,.58);--line:rgba(255,255,255,.1);--mute:rgba(255,255,255,.62)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;letter-spacing:-.01em}
+html,body{margin:0;height:100%;overscroll-behavior:none;background:#000;color:#fff;font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;letter-spacing:-.01em}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid var(--y);outline-offset:3px}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
@@ -85,7 +85,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 }
 
 /* start */
-#start{position:fixed;inset:0;z-index:5;background:radial-gradient(120% 80% at 50% 0%,#202226 0%,#000 70%);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 28px);text-align:center;overflow-y:auto}
+#start{position:fixed;inset:0;z-index:5;background:radial-gradient(120% 80% at 50% 0%,#202226 0%,#000 70%);display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:20px;padding:calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 28px);text-align:center;overflow-y:auto}
 #start svg{width:min(56vw,230px);height:auto;flex:none}
 #start h1{margin:0;font-size:34px;font-weight:750;letter-spacing:-.03em;line-height:1.1}
 #start p{margin:0;color:var(--mute);max-width:23em;font-size:15px}
@@ -95,17 +95,18 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #learnBtn{background:#1c1c1e;color:#fff;font-weight:600;font-size:16px}
 #start small{color:rgba(255,255,255,.4);font-size:12px}
 #err{color:#ff8a80;font-size:14px;min-height:1em}
-@media (orientation:landscape) and (max-height:500px){#start{flex-direction:row;flex-wrap:wrap;gap:12px 28px}#start svg{width:150px}#start .txt{max-width:340px;text-align:left}}
+#start>:first-child{margin-top:auto}#start>:last-child{margin-bottom:auto}
+@media (orientation:landscape) and (max-height:500px){#start{align-content:center;flex-direction:row;flex-wrap:wrap;gap:12px 28px}#start svg{width:150px}#start .txt{max-width:340px;text-align:left}}
 
 /* learn */
-#learn{position:fixed;inset:0;z-index:7;background:#0b0b0c;display:none;flex-direction:column;-webkit-user-select:text;user-select:text}
+#learn{position:fixed;inset:0;height:100%;height:100dvh;z-index:7;background:#0b0b0c;display:none;flex-direction:column;-webkit-user-select:text;user-select:text}
 #learn.on{display:flex}
-#learn header{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;border-bottom:1px solid var(--line)}
+#learn header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;border-bottom:1px solid var(--line)}
 #learn header h2{margin:0;font-size:22px;font-weight:750;letter-spacing:-.02em}
 #learn header button{min-height:40px;padding:0 16px;border-radius:999px;background:#1c1c1e;font-weight:600}
-#lnav{display:flex;gap:8px;overflow-x:auto;padding:12px 18px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+#lnav{flex:none;display:flex;gap:8px;overflow-x:auto;padding:12px 18px;scrollbar-width:none;border-bottom:1px solid var(--line)}
 #lnav button{flex:none;min-height:34px;padding:0 13px;border-radius:999px;background:#1c1c1e;font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}
-#lbody{overflow-y:auto;padding:8px 18px calc(env(safe-area-inset-bottom) + 30px);scroll-behavior:smooth}
+#lbody{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 18px calc(env(safe-area-inset-bottom) + 30px);scroll-behavior:smooth}
 #lbody .intro{max-width:760px;margin:14px auto 6px;color:var(--mute);font-size:15px}
 .lc{max-width:760px;margin:18px auto 0;padding-bottom:26px;border-bottom:1px solid var(--line);scroll-margin-top:10px}
 .lc svg{width:100%;height:auto;display:block;border-radius:16px}
@@ -252,8 +253,9 @@ const L=[
 ];
 $('lnav').innerHTML=L.map(c=>`<button data-id="${c.id}">${c.name}</button>`).join('');
 $('lbody').innerHTML='<p class="intro">좋은 구도는 "보는 사람의 눈이 어디로, 어떤 순서로 움직일지"를 정해 주는 일이에요. 아래 원리를 알고 찍으면 앱 없이도 배경을 보는 눈이 생겨요.</p>'+L.map(c=>`<article class="lc" id="l-${c.id}">${c.svg()}<div><span class="tag">${c.tag}</span><h3>${c.name}</h3><p class="one">${c.one}</p><h4>왜 이렇게 찍을까요?</h4><p>${c.why}</p><h4>이럴 때 써요</h4><ul>${c.when.map(w=>`<li>${w}</li>`).join('')}</ul><h4>앱에서는</h4><p>${c.app}</p><button class="try" data-id="${c.id}">카메라로 연습하기</button></div></article>`).join('');
-function openLearn(id){$('learn').classList.add('on');if(id){const el=$('l-'+id);if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'start'}))}}
-$('lnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('l-'+b.dataset.id).scrollIntoView({block:'start'})});
+function goCard(id,smooth){const b=$('lbody'),el=$('l-'+id);if(el)b.scrollTo({top:Math.max(0,el.offsetTop-8),behavior:smooth?'smooth':'auto'})}
+function openLearn(id){window.scrollTo(0,0);$('learn').classList.add('on');$('lbody').scrollTop=0;if(id)requestAnimationFrame(()=>goCard(id))}
+$('lnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goCard(b.dataset.id,true)});
 $('lclose').addEventListener('click',()=>$('learn').classList.remove('on'));
 $('lbody').addEventListener('click',e=>{const b=e.target.closest('.try');if(!b)return;const id=b.dataset.id;
  if(id==='pair')setWho('two');else if(id==='group')setWho('group');else if(id==='space')setWho('one');else if(['horizon','level','lines','sym'].includes(id)&&who!=='one')setWho('none');
