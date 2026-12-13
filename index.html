@@ -104,7 +104,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #learn header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;border-bottom:1px solid var(--line)}
 #learn header h2{margin:0;font-size:22px;font-weight:750;letter-spacing:-.02em}
 #learn header button{min-height:40px;padding:0 16px;border-radius:999px;background:#1c1c1e;font-weight:600}
-#lnav{flex:none;display:flex;gap:8px;overflow-x:auto;padding:12px 18px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+#lnav{flex:none;min-height:60px;align-items:center;display:flex;gap:8px;overflow-x:auto;padding:12px 18px;scrollbar-width:none;border-bottom:1px solid var(--line)}
 #lnav button{flex:none;min-height:34px;padding:0 13px;border-radius:999px;background:#1c1c1e;font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}
 #lbody{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 18px calc(env(safe-area-inset-bottom) + 30px);scroll-behavior:smooth}
 #lbody .intro{max-width:760px;margin:14px auto 6px;color:var(--mute);font-size:15px}
@@ -119,6 +119,18 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .lc .try{margin-top:16px;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;color:#000;font-weight:700;font-size:15px}
 @media(min-width:900px){.lc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start}.lc .tag{margin-top:0}}
 
+figure.ph{margin:0}
+.pw{position:relative;border-radius:16px;overflow:hidden;background:#1c1c1e}
+.pw img{display:block;width:100%;height:auto;min-height:120px}
+.pw img.cov{height:100%;object-fit:cover}
+.pw svg{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lv{aspect-ratio:1}
+.lv span{position:absolute;left:10px;bottom:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.6);font-size:13px;font-weight:700}
+.lv.bad span{color:var(--r)}.lv.good span{color:var(--y)}
+.lv.bad{box-shadow:inset 0 0 0 2px var(--r)}.lv.good{box-shadow:inset 0 0 0 2px var(--y)}
+figcaption{margin-top:6px;font-size:12px;color:rgba(255,255,255,.45)}
+figcaption a{color:inherit}
 /* sheet */
 #sheet{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}
 #sheet.on{display:flex}
@@ -251,9 +263,21 @@ const L=[
   when:['세로: 인물 한 명, 건물, 나무','가로: 풍경, 단체, 두 사람과 넓은 배경'],app:'단체 모드에서 세로로 들고 있으면 가로로 돌리라고 알려 줘요.',
   svg:()=>`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#0f1115"/><rect x="30" y="24" width="96" height="152" rx="10" fill="#8ec5e8"/>${figSVG(78,60,108,'#2b2b2b')}<rect x="150" y="54" width="128" height="92" rx="10" fill="#8ec5e8"/><rect x="150" y="116" width="128" height="30" fill="#5a9a62"/>${[184,204,224,244].map((x,i)=>figSVG(x,74+(i%2)*6,58,'#2b2b2b','#8ec5e8')).join('')}</svg>`}
 ];
+const PH={"thirds": {"src": "photo-1731184820981-6edec16b8138", "by": "Josh Sorenson", "page": "a-lone-tree-in-a-field-with-a-mountain-in-the-background-V1qIG57xy4o", "ov": "grid"}, "horizon": {"src": "photo-1734421945669-0a6f036472b0", "by": "Samuel Yongbo Kwon", "page": "the-sun-is-setting-over-the-ocean-on-a-clear-day-hM8S8armWsk", "ov": "grid"}, "level": {"src": "photo-1734421945669-0a6f036472b0", "by": "Samuel Yongbo Kwon", "page": "the-sun-is-setting-over-the-ocean-on-a-clear-day-hM8S8armWsk", "ov": "level"}, "lines": {"src": "photo-1640725819336-43e4ac94341c", "by": "Sean Boyd", "page": "a-tree-lined-road-with-a-person-walking-down-it-AFzfxn8bTkg", "ov": "none"}, "sym": {"src": "photo-1759850844807-0f135b113ee7", "by": "Tina Rempel", "page": "white-building-with-tall-bell-tower-reflected-in-water-dhNFQ83ikoA", "ov": "center"}, "frame": {"src": "photo-1473830394358-91588751b241", "by": "Noah Silliman", "page": "person-looking-out-through-window-gzhyKEo_cbU", "ov": "none"}, "space": {"src": "photo-1680666992665-908941525f65", "by": "Jason An", "page": "a-woman-standing-in-the-water-looking-at-the-ocean-bAMa1Z5eDFE", "ov": "grid"}, "pair": {"src": "photo-1542533444-22bdbfd196b4", "by": "John Hernandez", "page": "man-and-woman-standing-near-shore-during-sunset-i1TgEOhyH48", "ov": "grid"}, "group": {"src": "photo-1569617084133-26942bb441f2", "by": "Tim Mossholder", "page": "photography-of-five-people-near-outdoor-during-daytime-hOF1bWoet_Q", "ov": "none"}};
+const img=(id,w)=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w||1200}&q=70`;
+function photoFig(c){
+ const p=PH[c.id];
+ if(c.id==='orient'){const a=PH.space,b=PH.group;return `<figure class="ph"><div class="duo"><div class="pw" style="aspect-ratio:3/4"><img loading="lazy" decoding="async" src="${img(a.src,800)}" alt="세로 사진 예시" class="cov"></div><div class="pw" style="aspect-ratio:4/3;align-self:center"><img loading="lazy" decoding="async" src="${img(b.src,900)}" alt="가로 사진 예시" class="cov"></div></div><figcaption>왼쪽 세로 한 명, 오른쪽 가로 단체 · 사진 <a href="https://unsplash.com/photos/${a.page}" target="_blank" rel="noopener">${a.by}</a>, <a href="https://unsplash.com/photos/${b.page}" target="_blank" rel="noopener">${b.by}</a> / Unsplash</figcaption></figure>`}
+ if(!p)return c.svg();
+ const cap=`사진 <a href="https://unsplash.com/photos/${p.page}" target="_blank" rel="noopener">${p.by}</a> / Unsplash`;
+ if(p.ov==='level')return `<figure class="ph"><div class="duo"><div class="pw lv bad"><img loading="lazy" decoding="async" src="${img(p.src,800)}" alt="기울어진 수평선 예시" class="cov" style="transform:rotate(4deg) scale(1.18)"><span>기울어짐</span></div><div class="pw lv good"><img loading="lazy" decoding="async" src="${img(p.src,800)}" alt="반듯한 수평선 예시" class="cov"><span>수평</span></div></div><figcaption>같은 사진도 4°만 기울면 불안해 보여요 · ${cap}</figcaption></figure>`;
+ const o=p.ov==='grid'?'<path d="M33.33 0V100M66.67 0V100M0 33.33H100M0 66.67H100" stroke="#fff" stroke-opacity=".55" stroke-width=".4" vector-effect="non-scaling-stroke"/>':p.ov==='center'?'<path d="M50 0V100" stroke="#ffd60a" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>':'';
+ return `<figure class="ph"><div class="pw"><img loading="lazy" decoding="async" src="${img(p.src)}" alt="${c.name} 예시 사진">${o?`<svg viewBox="0 0 100 100" preserveAspectRatio="none">${o}</svg>`:''}</div><figcaption>${cap}</figcaption></figure>`;
+}
 $('lnav').innerHTML=L.map(c=>`<button data-id="${c.id}">${c.name}</button>`).join('');
-$('lbody').innerHTML='<p class="intro">좋은 구도는 "보는 사람의 눈이 어디로, 어떤 순서로 움직일지"를 정해 주는 일이에요. 아래 원리를 알고 찍으면 앱 없이도 배경을 보는 눈이 생겨요.</p>'+L.map(c=>`<article class="lc" id="l-${c.id}">${c.svg()}<div><span class="tag">${c.tag}</span><h3>${c.name}</h3><p class="one">${c.one}</p><h4>왜 이렇게 찍을까요?</h4><p>${c.why}</p><h4>이럴 때 써요</h4><ul>${c.when.map(w=>`<li>${w}</li>`).join('')}</ul><h4>앱에서는</h4><p>${c.app}</p><button class="try" data-id="${c.id}">카메라로 연습하기</button></div></article>`).join('');
+$('lbody').innerHTML='<p class="intro">좋은 구도는 "보는 사람의 눈이 어디로, 어떤 순서로 움직일지"를 정해 주는 일이에요. 아래 원리를 알고 찍으면 앱 없이도 배경을 보는 눈이 생겨요.</p>'+L.map(c=>`<article class="lc" id="l-${c.id}">${photoFig(c)}<div><span class="tag">${c.tag}</span><h3>${c.name}</h3><p class="one">${c.one}</p><h4>왜 이렇게 찍을까요?</h4><p>${c.why}</p><h4>이럴 때 써요</h4><ul>${c.when.map(w=>`<li>${w}</li>`).join('')}</ul><h4>앱에서는</h4><p>${c.app}</p><button class="try" data-id="${c.id}">카메라로 연습하기</button></div></article>`).join('');
 function goCard(id,smooth){const b=$('lbody'),el=$('l-'+id);if(el)b.scrollTo({top:Math.max(0,el.offsetTop-8),behavior:smooth?'smooth':'auto'})}
+$('lbody').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const art=e.target.closest('.lc'),fig=e.target.closest('figure');if(!art||!fig||fig.dataset.fb)return;fig.dataset.fb=1;const c=L.find(x=>'l-'+x.id===art.id);if(c)fig.outerHTML=c.svg()},true);
 function openLearn(id){window.scrollTo(0,0);$('learn').classList.add('on');$('lbody').scrollTop=0;if(id)requestAnimationFrame(()=>goCard(id))}
 $('lnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goCard(b.dataset.id,true)});
 $('lclose').addEventListener('click',()=>$('learn').classList.remove('on'));
