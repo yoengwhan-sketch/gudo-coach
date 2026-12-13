@@ -5,15 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="구도 코치">
+<meta name="description" content="카메라를 비추면 수평, 주인공 위치, 인물이 설 자리를 실시간으로 알려 주는 사진 구도 코치">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <title>구도 코치</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{--y:#ffd60a;--g:#30d158;--r:#ff453a;--glass:rgba(28,28,30,.55)}
+:root{--y:#ffd60a;--g:#30d158;--r:#ff453a;--glass:rgba(30,30,32,.58);--line:rgba(255,255,255,.1);--mute:rgba(255,255,255,.62)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.4 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;letter-spacing:-.01em}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;letter-spacing:-.01em}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid var(--y);outline-offset:3px}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+
+/* camera */
 #app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
 #view{position:relative;overflow:hidden;background:#000}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -21,75 +30,115 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 #flash.on{opacity:.85;transition:none}
 
-#hint{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:12px;padding:11px 14px 11px 12px;border-radius:18px;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);max-width:520px;margin:0 auto;transition:background .3s}
+#hint{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);max-width:520px;margin:0 auto;border-radius:20px;padding:12px 14px 12px 14px;text-align:left;display:block;width:auto}
+#hint .h{display:flex;align-items:center;gap:12px}
 #hint i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--r);box-shadow:0 0 0 4px rgba(255,69,58,.22);transition:.3s}
 #hint.good i{background:var(--g);box-shadow:0 0 0 4px rgba(48,209,88,.22)}
-#hint div{flex:1}
-#hint b{display:block;font-weight:650;font-size:16px;line-height:1.25}
-#hint span{display:block;font-size:13px;color:rgba(255,255,255,.72);margin-top:2px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#hint .txt{transition:opacity .25s}
+#hint .txt{flex:1;transition:opacity .25s}
 #hint .txt.fade{opacity:0}
-#ring{flex:none;width:42px;height:42px;position:relative}
+#hint b{display:block;font-weight:650;font-size:16px;line-height:1.3}
+#hint .sub{display:block;font-size:13px;color:var(--mute);margin-top:2px;line-height:1.4}
+#hint .why{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:1.55;color:rgba(255,255,255,.86)}
+#hint.open .why{display:block}
+#hint .why em{display:inline-block;font-style:normal;font-size:12px;font-weight:600;color:var(--y);margin-bottom:4px}
+#hint .why .more{display:inline-block;margin-top:8px;color:var(--y);font-weight:600;font-size:13px}
+#hint .chev{flex:none;font-size:12px;color:var(--mute);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:3px 9px;font-weight:600}
+#ring{flex:none;width:40px;height:40px;position:relative}
 #ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-#ring em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+#ring em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 
-#level{position:absolute;left:50%;top:50%;width:150px;height:2px;margin:-1px 0 0 -75px;opacity:0;transition:opacity .3s}
+#level{position:absolute;left:50%;top:50%;width:150px;height:2px;margin:-1px 0 0 -75px;opacity:0;transition:opacity .3s;pointer-events:none}
 #level.on{opacity:1}
 #level b,#level s{position:absolute;top:0;height:2px;background:#fff;border-radius:1px;transition:background .2s}
 #level b{width:30px}#level b:first-child{left:0}#level b:last-child{right:0}
-#level s{left:40px;width:70px;transform-origin:50% 50%}
+#level s{left:40px;width:70px}
 #level.ok b,#level.ok s{background:var(--y)}
 
-#bar{background:#000;padding:8px 0 calc(env(safe-area-inset-bottom) + 18px)}
-#modes{display:flex;justify-content:center;gap:22px;padding:4px 16px 14px;overflow-x:auto;scrollbar-width:none}
-#modes button{flex:none;font-size:13px;font-weight:600;color:rgba(255,255,255,.55);position:relative;padding:6px 0;min-height:32px}
-#modes button[aria-pressed=true]{color:var(--y)}
-#modes button[aria-pressed=true]::after{content:"";position:absolute;left:50%;bottom:-2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--y)}
-.ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 30px}
-#thumb{justify-self:start;width:48px;height:48px;border-radius:10px;background:#1c1c1e center/cover;border:1.5px solid rgba(255,255,255,.25)}
+#tools{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:10px}
+#tools button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+#tools svg{width:22px;height:22px}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+
+#bar{background:#000;padding:10px 16px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;align-items:center;gap:16px}
+#who{display:flex;padding:3px;border-radius:999px;background:#1c1c1e}
+#who button{min-height:34px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
+#who button[aria-pressed=true]{background:#3a3a3c;color:#fff}
+.ctl{width:100%;max-width:420px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 14px}
+#thumb{justify-self:start;width:48px;height:48px;border-radius:10px;background:#1c1c1e center/cover;border:1.5px solid rgba(255,255,255,.22)}
 #shot{width:76px;height:76px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center}
 #shot::after{content:"";width:62px;height:62px;border-radius:50%;background:#fff;transition:transform .12s}
 #shot:active::after{transform:scale(.88)}
 #flip{justify-self:end;width:48px;height:48px;border-radius:50%;background:#1c1c1e;display:grid;place-items:center}
 #flip svg{width:24px;height:24px}
 
-#start{position:fixed;inset:0;z-index:5;background:radial-gradient(120% 80% at 50% 0%,#1f2124 0%,#000 70%);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 28px);text-align:center}
-#start svg{width:min(62vw,260px);height:auto}
+@media (orientation:landscape){
+ #app{grid-template-rows:1fr;grid-template-columns:minmax(0,1fr) auto}
+ #bar{flex-direction:row;padding:12px calc(env(safe-area-inset-right) + 14px) 12px 12px;gap:14px}
+ #who{flex-direction:column}
+ #who button{padding:0 12px;min-height:38px}
+ .ctl{grid-template-columns:auto;grid-template-rows:1fr auto 1fr;height:100%;width:auto;padding:6px 0;justify-items:center}
+ .ctl #thumb{align-self:end;justify-self:center;grid-row:3}
+ .ctl #shot{grid-row:2}
+ .ctl #flip{align-self:start;justify-self:center;grid-row:1}
+ #hint{left:calc(env(safe-area-inset-left) + 12px);right:auto;width:min(440px,calc(100% - 90px));margin:0;top:12px}
+}
+
+/* start */
+#start{position:fixed;inset:0;z-index:5;background:radial-gradient(120% 80% at 50% 0%,#202226 0%,#000 70%);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 28px);text-align:center;overflow-y:auto}
+#start svg{width:min(56vw,230px);height:auto;flex:none}
 #start h1{margin:0;font-size:34px;font-weight:750;letter-spacing:-.03em;line-height:1.1}
-#start p{margin:0;color:rgba(255,255,255,.62);max-width:23em;font-size:15px}
-#go{min-height:54px;padding:0 34px;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:700}
-#go:active{transform:scale(.97)}
+#start p{margin:0;color:var(--mute);max-width:23em;font-size:15px}
+.cta{display:flex;flex-direction:column;gap:10px;width:min(100%,300px)}
+.cta button{min-height:54px;border-radius:999px;font-size:17px;font-weight:700}
+#go{background:#fff;color:#000}
+#learnBtn{background:#1c1c1e;color:#fff;font-weight:600;font-size:16px}
 #start small{color:rgba(255,255,255,.4);font-size:12px}
 #err{color:#ff8a80;font-size:14px;min-height:1em}
+@media (orientation:landscape) and (max-height:500px){#start{flex-direction:row;flex-wrap:wrap;gap:12px 28px}#start svg{width:150px}#start .txt{max-width:340px;text-align:left}}
 
-#sheet{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.5);display:none;align-items:flex-end}
+/* learn */
+#learn{position:fixed;inset:0;z-index:7;background:#0b0b0c;display:none;flex-direction:column;-webkit-user-select:text;user-select:text}
+#learn.on{display:flex}
+#learn header{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;border-bottom:1px solid var(--line)}
+#learn header h2{margin:0;font-size:22px;font-weight:750;letter-spacing:-.02em}
+#learn header button{min-height:40px;padding:0 16px;border-radius:999px;background:#1c1c1e;font-weight:600}
+#lnav{display:flex;gap:8px;overflow-x:auto;padding:12px 18px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+#lnav button{flex:none;min-height:34px;padding:0 13px;border-radius:999px;background:#1c1c1e;font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}
+#lbody{overflow-y:auto;padding:8px 18px calc(env(safe-area-inset-bottom) + 30px);scroll-behavior:smooth}
+#lbody .intro{max-width:760px;margin:14px auto 6px;color:var(--mute);font-size:15px}
+.lc{max-width:760px;margin:18px auto 0;padding-bottom:26px;border-bottom:1px solid var(--line);scroll-margin-top:10px}
+.lc svg{width:100%;height:auto;display:block;border-radius:16px}
+.lc .tag{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;color:var(--y)}
+.lc h3{margin:2px 0 4px;font-size:24px;font-weight:750;letter-spacing:-.02em;line-height:1.2}
+.lc .one{color:#fff;font-size:16px;margin:0}
+.lc h4{margin:16px 0 4px;font-size:14px;color:var(--g);font-weight:700}
+.lc p{margin:0;color:rgba(255,255,255,.78);font-size:15px;line-height:1.65}
+.lc ul{margin:4px 0 0;padding-left:18px;color:rgba(255,255,255,.78);font-size:15px}
+.lc .try{margin-top:16px;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;color:#000;font-weight:700;font-size:15px}
+@media(min-width:900px){.lc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start}.lc .tag{margin-top:0}}
+
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}
 #sheet.on{display:flex}
-#sheet .in{width:100%;background:rgba(28,28,30,.92);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:22px 22px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 16px)}
+#sheet .in{width:100%;max-width:640px;background:rgba(28,28,30,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:22px 22px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 16px)}
 #sheet .grab{width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto 12px}
 #sheet img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px;background:#000;display:block}
 #sheet .row{display:flex;gap:8px;margin-top:12px}
 #sheet a,#sheet .row button{flex:1;min-height:50px;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;text-decoration:none;font-weight:600;font-size:16px}
 #sheet .pri{background:#fff;color:#000}
 #sheet p{font-size:12px;color:rgba(255,255,255,.5);margin:10px 0 0;text-align:center}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <div id="start">
-<svg viewBox="0 0 240 300" aria-hidden="true">
-<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3e7a"/><stop offset=".6" stop-color="#d9708a"/><stop offset="1" stop-color="#ffbe7a"/></linearGradient></defs>
-<rect x="6" y="6" width="228" height="288" rx="26" fill="#111" stroke="#2a2a2c" stroke-width="2"/>
-<rect x="18" y="18" width="204" height="264" rx="14" fill="url(#sk)"/>
-<rect x="18" y="194" width="204" height="88" fill="#1d2b52"/>
-<circle cx="154" cy="106" r="16" fill="#ffe7a6"/>
-<path d="M86 18v264M154 18v264M18 106h204M18 194h204" stroke="#fff" stroke-opacity=".45"/>
-<path d="M18 194h204" stroke="#30d158" stroke-width="2.5" stroke-dasharray="7 5"/>
-<g fill="#30d158" fill-opacity=".18" stroke="#30d158" stroke-width="1.5" stroke-dasharray="4 3"><circle cx="86" cy="128" r="11"/><path d="M73 146h26l4 46h-6l-3 56h-8l-3-40-3 40h-8l-3-56h-6z"/></g>
-<path d="M140 92h-6v-6M168 92h6v-6M140 120h-6v6M168 120h6v6" fill="none" stroke="#ffd60a" stroke-width="2.5"/>
-</svg>
+<svg id="heroSvg" viewBox="0 0 240 300" aria-hidden="true"></svg>
+<div class="txt">
 <h1>구도 코치</h1>
-<p>카메라를 비추면 수평, 주인공 위치, 인물이 설 자리를 실시간으로 알려 드려요.</p>
-<button id="go">카메라 켜기</button>
+<p style="margin-top:10px">카메라를 비추면 배경을 읽고, 수평과 주인공 위치, 사람이 설 자리를 실시간으로 알려 드려요. 왜 그렇게 찍는지도 함께요.</p>
+</div>
+<div class="cta"><button id="go">카메라 켜기</button><button id="learnBtn">구도 도감 먼저 보기</button></div>
 <p id="err"></p>
 <small>화면은 기기 안에서만 분석되고 어디에도 전송되지 않아요.</small>
 </div>
@@ -99,12 +148,20 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 <video id="v" playsinline muted autoplay></video>
 <canvas id="ov"></canvas>
 <div id="level"><b></b><s></s><b></b></div>
-<div id="hint"><i></i><div class="txt"><b>카메라를 천천히 움직여 보세요</b><span>배경을 읽고 있어요.</span></div>
-<div id="ring"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="18" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle id="arc" cx="21" cy="21" r="18" fill="none" stroke="#ffd60a" stroke-width="3" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1" style="transition:stroke-dashoffset .5s,stroke .5s"/></svg><em id="sc">–</em></div></div>
+<button id="hint" class="glass" aria-expanded="false">
+<div class="h"><i></i><div class="txt"><b>카메라를 천천히 움직여 보세요</b><span class="sub">배경을 읽고 있어요.</span></div><span class="chev">왜?</span>
+<div id="ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle id="arc" cx="20" cy="20" r="17" fill="none" stroke="#ffd60a" stroke-width="3" stroke-linecap="round" stroke-dasharray="106.8" stroke-dashoffset="106.8" style="transition:stroke-dashoffset .5s,stroke .5s"/></svg><em id="sc">–</em></div></div>
+<div class="why"><em id="scene">장면을 읽는 중</em><div id="whyText">잠시만 기다려 주세요.</div><span class="more" id="whyMore">구도 도감에서 자세히 보기 ›</span></div>
+</button>
+<div id="tools">
+<button id="gridBtn" class="glass" aria-label="격자 바꾸기"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg></button>
+<button id="bookBtn" class="glass" aria-label="구도 도감"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5.5c2.5-1 5-1 8 .8 3-1.8 5.5-1.8 8-.8v13c-2.5-1-5-1-8 .8-3-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13"/></svg></button>
+</div>
+<div id="toast" class="glass"></div>
 <div id="flash"></div>
 </div>
 <div id="bar">
-<div id="modes"></div>
+<div id="who" role="group" aria-label="찍을 사람 수"></div>
 <div class="ctl">
 <button id="thumb" aria-label="방금 찍은 사진 보기"></button>
 <button id="shot" aria-label="촬영"></button>
@@ -113,20 +170,109 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 </div>
 </div>
 
+<div id="learn" aria-label="구도 도감">
+<header><h2>구도 도감</h2><button id="lclose">닫기</button></header>
+<nav id="lnav"></nav>
+<div id="lbody"></div>
+</div>
+
 <div id="sheet"><div class="in"><div class="grab"></div><img id="sheetImg" alt="찍은 사진"><div class="row"><a id="save" class="pri" download="gudo.jpg">저장</a><button id="share">공유</button><button id="close">닫기</button></div><p>저장이 안 되면 사진을 길게 눌러 사진 앱에 저장하세요.</p></div></div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const TH=[[1/3,1/3],[2/3,1/3],[1/3,2/3],[2/3,2/3]];
-const layers={grid:true,person:true,spiral:false,diag:false};
-const names={grid:'삼분할',person:'인물 자리',spiral:'황금나선',diag:'대각선'};
 const C={y:'#ffd60a',g:'#30d158',r:'#ff453a'};
 const v=$('v'),ov=$('ov');
-let stream=null,facing='environment',R=null,S=null,busy=false,lastTip='',tipSince=0,wasLevel=false;
+let stream=null,facing='environment',R=null,S=null,busy=false,lastKey='',tipSince=0,wasLevel=false,started=false;
+const store={get(k,d){try{const v=localStorage.getItem('gudo.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('gudo.'+k,JSON.stringify(v))}catch(e){}}};
+let who=store.get('who','one'),gridMode=store.get('grid','thirds');
 
-$('modes').innerHTML=Object.keys(layers).map(k=>`<button data-k="${k}" aria-pressed="${layers[k]}">${names[k]}</button>`).join('');
-$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;layers[b.dataset.k]=!layers[b.dataset.k];b.setAttribute('aria-pressed',layers[b.dataset.k])});
+/* ---------- person silhouette (smooth) ---------- */
+const BODY=[[-.02,.13,-.035,.14],[-.04,.165,-.095,.172],[-.15,.182,-.152,.25],[-.158,.36,-.158,.46],[-.158,.5,-.135,.5],[-.118,.5,-.118,.46],[-.12,.36,-.112,.3],[-.11,.45,-.1,.56],[-.09,.78,-.075,.96],[-.07,1,-.035,1],[-.02,1,-.022,.96],[-.015,.75,0,.6]];
+function bodyPath(cx,top,h){
+ const X=x=>cx+x*h,Y=y=>top+y*h;let d=`M${X(0)} ${Y(.13)}`;
+ for(const s of BODY)d+=`Q${X(s[0])} ${Y(s[1])} ${X(s[2])} ${Y(s[3])}`;
+ for(let i=BODY.length-1;i>=0;i--){const p=i?BODY[i-1]:[0,0,0,.13];d+=`Q${X(-BODY[i][0])} ${Y(BODY[i][1])} ${X(-p[2])} ${Y(p[3])}`}
+ return d+'Z';
+}
+function figSVG(cx,top,h,fill,stroke){return `<g fill="${fill}" stroke="${stroke||'none'}" stroke-width="${stroke?1.5:0}"><ellipse cx="${cx}" cy="${top+.068*h}" rx="${.055*h}" ry="${.068*h}"/><path d="${bodyPath(cx,top,h)}"/></g>`}
+function figCanvas(x,cx,top,h,alpha){
+ x.save();x.globalAlpha=alpha;
+ const p=new Path2D(bodyPath(cx,top,h));const hd=new Path2D();hd.ellipse(cx,top+.068*h,.055*h,.068*h,0,0,7);
+ x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=8;
+ x.fillStyle='rgba(48,209,88,.2)';x.fill(p);x.fill(hd);x.shadowBlur=0;
+ x.strokeStyle='rgba(48,209,88,.95)';x.lineWidth=1.6;x.lineJoin='round';x.stroke(p);x.stroke(hd);x.restore();
+}
+
+/* ---------- 구도 도감 ---------- */
+const SKY='<defs><linearGradient id="sk%" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3e7a"/><stop offset=".65" stop-color="#d9708a"/><stop offset="1" stop-color="#ffbe7a"/></linearGradient></defs>';
+const grid=(w,h,o)=>`<path d="M${w/3} 0V${h}M${2*w/3} 0V${h}M0 ${h/3}H${w}M0 ${2*h/3}H${w}" stroke="#fff" stroke-opacity="${o||.4}"/>`;
+const L=[
+ {id:'thirds',name:'삼분할',tag:'가장 기본',one:'화면을 가로세로 3등분하고, 선이 만나는 네 점 중 하나에 주인공을 둬요.',
+  why:'주인공을 정중앙에 두면 안정적이지만 시선이 거기서 멈춰 버려요. 1/3 지점에 두면 눈이 주인공과 나머지 공간을 오가면서 사진에 움직임과 이야기가 생겨요. 남은 2/3의 배경이 "어디에 있는지"를 설명해 주는 것도 장점이에요.',
+  when:['나무, 건물, 사람 하나가 주인공인 풍경','무엇을 찍을지 애매할 때의 기본값'],app:'노란 초점 표시가 주인공이고, 초록 점이 옮길 자리예요. 화살표 방향으로 카메라를 살짝 돌리면 돼요.',
+  svg:()=>`<svg viewBox="0 0 300 200">${SKY.replace('%','1')}<rect width="300" height="200" fill="url(#sk1)"/><path d="M0 150Q80 138 160 146T300 140V200H0z" fill="#2f5d3a"/><path d="M0 170Q120 160 300 168V200H0z" fill="#244a2e"/><path d="M200 136v-34" stroke="#3b2a20" stroke-width="5"/><ellipse cx="200" cy="82" rx="26" ry="30" fill="#3f7a46"/><ellipse cx="190" cy="76" rx="14" ry="16" fill="#4d8f55"/>${grid(300,200)}<circle cx="200" cy="67" r="7" fill="none" stroke="#30d158" stroke-width="2.5"/></svg>`},
+ {id:'horizon',name:'수평선은 1/3에',tag:'풍경',one:'수평선을 정중앙에 두지 말고 위나 아래 1/3선에 맞춰요.',
+  why:'수평선이 가운데면 하늘과 땅이 반반이라 무엇을 보여주려는 건지 흐려져요. 하늘에 노을이나 구름이 예쁘면 하늘을 2/3로, 바다나 꽃밭이 예쁘면 땅을 2/3로 넓혀서 "이 사진의 주인공은 이쪽"이라고 분명히 말해 주세요.',
+  when:['바다, 들판, 노을','하늘이 밋밋하면 하늘을 1/3로 줄이기'],app:'앱이 하늘과 땅 중 어느 쪽에 볼거리가 많은지 보고 초록 점선 위치를 정해 줘요.',
+  svg:()=>`<svg viewBox="0 0 300 200">${SKY.replace('%','2')}<rect width="300" height="200" fill="url(#sk2)"/><circle cx="110" cy="112" r="20" fill="#ffe7a6"/><rect y="133" width="300" height="67" fill="#1d2b52"/><path d="M95 140h30M100 150h20M104 160h12" stroke="#ffd99a" stroke-opacity=".6" stroke-width="3"/>${grid(300,200,.3)}<path d="M0 133.3H300" stroke="#30d158" stroke-width="2.5" stroke-dasharray="8 6"/></svg>`},
+ {id:'level',name:'수평 맞추기',tag:'모든 사진',one:'수평선과 세로선을 반듯하게. 가장 먼저 고칠 것이에요.',
+  why:'사람의 눈은 수평선을 "땅"으로 받아들여요. 1~2°만 기울어도 사진 전체가 한쪽으로 쏟아지는 것처럼 불안해 보이고, 실수처럼 느껴져요. 건물을 아래에서 올려 찍으면 세로선이 안쪽으로 모여 건물이 넘어질 것 같아 보이니, 가슴 높이에서 휴대폰을 똑바로 세우세요.',
+  when:['바다, 호수처럼 수평선이 보이는 곳','건물, 기둥, 문틀'],app:'화면 가운데 수평계가 노랗게 이어지면 수평이 맞은 거예요.',
+  svg:()=>`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#0f1115"/><g transform="translate(14 30)"><rect width="126" height="140" rx="8" fill="#8ec5e8"/><path d="M0 70L126 84V140H0z" fill="#2a5d8a"/><path d="M0 70L126 84" stroke="#ff453a" stroke-width="2.5"/></g><g transform="translate(160 30)"><rect width="126" height="140" rx="8" fill="#8ec5e8"/><rect y="77" width="126" height="63" fill="#2a5d8a"/><path d="M0 77H126" stroke="#ffd60a" stroke-width="2.5"/></g><text x="77" y="190" fill="#ff453a" font-size="13" text-anchor="middle" font-family="sans-serif">기울어짐</text><text x="223" y="190" fill="#ffd60a" font-size="13" text-anchor="middle" font-family="sans-serif">수평</text></svg>`},
+ {id:'lines',name:'리딩 라인',tag:'길·난간·물결',one:'길이나 난간처럼 이어지는 선이 주인공을 향하게 배치해요.',
+  why:'사람의 눈은 선을 따라 움직여요. 화면 아래에서 시작한 선이 주인공에게 닿으면, 보는 사람은 자기도 모르게 그 길을 따라 걸어 들어가 주인공을 만나게 돼요. 사진에 깊이와 거리감도 함께 생겨요.',
+  when:['골목길, 산책로, 철길','다리 난간, 해변의 물결선'],app:'인물 자리를 선이 끝나는 쪽의 1/3선에 맞춰 보세요.',
+  svg:()=>`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#bfe0f2"/><rect y="96" width="300" height="104" fill="#8fbf7c"/><path d="M90 200L188 96h10L250 200z" fill="#8a7f73"/><path d="M170 200L192 100" stroke="#fff" stroke-width="2" stroke-dasharray="7 6"/>${figSVG(200,58,40,'#2b2b2b')}<path d="M110 200L190 104M230 200L196 104" stroke="#ffd60a" stroke-width="2" stroke-opacity=".9"/></svg>`},
+ {id:'sym',name:'대칭',tag:'건물·반영',one:'좌우가 닮은 장면은 주인공을 정중앙에 두고 중심선을 정확히 맞춰요.',
+  why:'대칭인 장면에서는 대칭 자체가 주인공이에요. 이때는 삼분할보다 정중앙이 훨씬 강렬하고 차분해 보여요. 대신 조금만 어긋나도 실수처럼 보이니, 중심과 수평을 꼼꼼히 맞추는 게 핵심이에요.',
+  when:['성당, 다리, 긴 복도','물에 비친 반영'],app:'좌우가 닮은 장면이면 앱이 정중앙을 추천해요.',
+  svg:()=>`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#f1e6d6"/><path d="M80 120V60l70-36 70 36v60z" fill="#b5795a"/><rect x="134" y="80" width="32" height="40" rx="16" fill="#4a2e22"/><rect y="120" width="300" height="80" fill="#9fc3d6"/><path d="M80 120v52l70 28 70-28v-52z" fill="#b5795a" opacity=".45"/><path d="M150 0V200" stroke="#ffd60a" stroke-width="2" stroke-dasharray="6 5"/></svg>`},
+ {id:'frame',name:'프레임 속 프레임',tag:'창문·나뭇가지',one:'창문, 문틀, 나뭇가지로 주인공을 한 번 더 감싸요.',
+  why:'앞쪽의 어두운 틀이 시선을 안쪽으로 모아 줘서, 주인공이 어디에 있는지 바로 보여요. 앞과 뒤가 겹쳐 보이니 사진이 납작하지 않고 깊이가 생겨요.',
+  when:['카페 창가, 터널 입구','늘어진 나뭇가지 아래'],app:'틀 안쪽에서 인물 자리를 1/3선에 맞춰 보세요.',
+  svg:()=>`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#1d1a18"/><rect x="50" y="22" width="200" height="156" rx="6" fill="#a9d8f5"/><rect x="50" y="128" width="200" height="50" fill="#6aa86f"/><path d="M150 22v156M50 100h200" stroke="#1d1a18" stroke-width="6"/>${figSVG(190,96,70,'#2b2b2b')}</svg>`},
+ {id:'space',name:'시선 방향 여백',tag:'인물',one:'인물이 바라보는 쪽, 걸어가는 쪽에 공간을 더 남겨요.',
+  why:'보는 사람은 인물의 시선을 따라가요. 시선 앞에 공간이 있으면 "무엇을 보고 있을까" 하는 이야기가 생기고, 반대로 시선 앞이 막혀 있으면 답답하고 불편해 보여요.',
+  when:['옆모습, 걷는 모습','풍경을 바라보는 뒷모습'],app:'1명 모드에서 앱이 알려 주는 방향으로 몸이나 시선을 돌려 주세요.',
+  svg:()=>`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#e9eef2"/><rect y="150" width="300" height="50" fill="#cfd6dc"/>${figSVG(90,52,110,'#30343a')}<path d="M120 70H270" stroke="#30d158" stroke-width="2.5" stroke-dasharray="8 6"/><path d="M262 63l10 7-10 7" fill="none" stroke="#30d158" stroke-width="2.5"/></svg>`},
+ {id:'pair',name:'두 사람',tag:'커플·친구',one:'어깨를 살짝 겹치고, 둘의 가운데를 1/3선이나 중앙에 둬요.',
+  why:'둘 사이에 틈이 크면 사진이 두 장으로 갈라져 보여요. 어깨가 살짝 겹치고 몸을 서로 쪽으로 15°쯤 돌리면 관계가 느껴지는 한 덩어리가 돼요. 키 차이가 있으면 눈높이가 대각선을 이뤄 더 자연스러워요.',
+  when:['커플, 친구 사진','배경이 넓은 여행 사진'],app:'2명 모드를 고르면 두 사람의 자리를 함께 보여 줘요.',
+  svg:()=>`<svg viewBox="0 0 300 200">${SKY.replace('%','3')}<rect width="300" height="200" fill="url(#sk3)"/><rect y="150" width="300" height="50" fill="#22325c"/>${figSVG(88,62,124,'#1c1f2b')}${figSVG(116,70,116,'#1c1f2b')}${grid(300,200,.3)}</svg>`},
+ {id:'group',name:'단체는 지그재그',tag:'3명 이상',one:'얼굴 높이를 삼각형, 지그재그로 엇갈리게 세워요.',
+  why:'일렬로 서면 얼굴이 한 줄로 늘어서 단조로워요. 뒷줄과 앞줄이 엇갈리면 시선이 얼굴에서 얼굴로 자연스럽게 흐르고, 모두의 얼굴이 가려지지 않아요. 양 끝 사람이 화면 끝에 붙으면 답답해 보이니 한 뼘씩 여유를 두고, 4명 이상이면 가로로 찍는 게 좋아요.',
+  when:['가족, 모임, 여행 단체 사진'],app:'단체 모드에서 뒷줄 셋, 앞줄 둘의 자리를 보여 줘요.',
+  svg:()=>`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#cfe6d2"/><rect y="150" width="300" height="50" fill="#7fae7a"/>${[[105,40,100],[150,34,104],[195,40,100],[128,62,100],[172,62,100]].map(p=>figSVG(p[0],p[1],p[2],'#2a3a30','#cfe6d2')).join('')}<path d="M105 47L150 41L195 47L172 69L128 69Z" fill="none" stroke="#ffd60a" stroke-width="2" stroke-dasharray="5 4"/></svg>`},
+ {id:'orient',name:'가로냐 세로냐',tag:'찍기 전에',one:'넓은 풍경과 단체는 가로, 한 사람과 높은 것은 세로로.',
+  why:'사진의 모양이 주인공의 모양을 닮으면 화면이 꽉 차요. 서 있는 사람, 높은 건물, 폭포는 세로가 어울리고, 넓은 바다나 여러 명은 가로가 어울려요. 앱은 휴대폰을 돌리면 가로 화면에도 그대로 맞춰져요.',
+  when:['세로: 인물 한 명, 건물, 나무','가로: 풍경, 단체, 두 사람과 넓은 배경'],app:'단체 모드에서 세로로 들고 있으면 가로로 돌리라고 알려 줘요.',
+  svg:()=>`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#0f1115"/><rect x="30" y="24" width="96" height="152" rx="10" fill="#8ec5e8"/>${figSVG(78,60,108,'#2b2b2b')}<rect x="150" y="54" width="128" height="92" rx="10" fill="#8ec5e8"/><rect x="150" y="116" width="128" height="30" fill="#5a9a62"/>${[184,204,224,244].map((x,i)=>figSVG(x,74+(i%2)*6,58,'#2b2b2b','#8ec5e8')).join('')}</svg>`}
+];
+$('lnav').innerHTML=L.map(c=>`<button data-id="${c.id}">${c.name}</button>`).join('');
+$('lbody').innerHTML='<p class="intro">좋은 구도는 "보는 사람의 눈이 어디로, 어떤 순서로 움직일지"를 정해 주는 일이에요. 아래 원리를 알고 찍으면 앱 없이도 배경을 보는 눈이 생겨요.</p>'+L.map(c=>`<article class="lc" id="l-${c.id}">${c.svg()}<div><span class="tag">${c.tag}</span><h3>${c.name}</h3><p class="one">${c.one}</p><h4>왜 이렇게 찍을까요?</h4><p>${c.why}</p><h4>이럴 때 써요</h4><ul>${c.when.map(w=>`<li>${w}</li>`).join('')}</ul><h4>앱에서는</h4><p>${c.app}</p><button class="try" data-id="${c.id}">카메라로 연습하기</button></div></article>`).join('');
+function openLearn(id){$('learn').classList.add('on');if(id){const el=$('l-'+id);if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'start'}))}}
+$('lnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('l-'+b.dataset.id).scrollIntoView({block:'start'})});
+$('lclose').addEventListener('click',()=>$('learn').classList.remove('on'));
+$('lbody').addEventListener('click',e=>{const b=e.target.closest('.try');if(!b)return;const id=b.dataset.id;
+ if(id==='pair')setWho('two');else if(id==='group')setWho('group');else if(id==='space')setWho('one');else if(['horizon','level','lines','sym'].includes(id)&&who!=='one')setWho('none');
+ $('learn').classList.remove('on');if(!started)$('go').click()});
+$('learnBtn').addEventListener('click',()=>openLearn());
+$('bookBtn').addEventListener('click',()=>openLearn(R&&R.plan?R.plan.main.learn:null));
+
+/* hero */
+$('heroSvg').innerHTML=`${SKY.replace('%','h')}<rect x="6" y="6" width="228" height="288" rx="28" fill="#111" stroke="#2a2a2c" stroke-width="2"/><rect x="18" y="18" width="204" height="264" rx="16" fill="url(#skh)"/><rect x="18" y="194" width="204" height="88" fill="#1d2b52"/><circle cx="154" cy="106" r="15" fill="#ffe7a6"/><path d="M86 18v264M154 18v264M18 106h204M18 194h204" stroke="#fff" stroke-opacity=".4"/>${figSVG(86,88,150,'rgba(48,209,88,.2)','#30d158')}<path d="M140 92h-6v-6M168 92h6v-6M140 120h-6v6M168 120h6v6" fill="none" stroke="#ffd60a" stroke-width="2.5"/>`;
+
+/* ---------- controls ---------- */
+const WHO=[['none','풍경'],['one','1명'],['two','2명'],['group','단체']];
+function setWho(w){who=w;store.set('who',w);$('who').innerHTML=WHO.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===who}">${n}</button>`).join('');lastKey=''}
+setWho(who);
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setWho(b.dataset.k)});
+const GRIDS=[['thirds','삼분할 격자'],['spiral','황금나선'],['off','격자 끔']];
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1300)}
+$('gridBtn').addEventListener('click',()=>{const i=(GRIDS.findIndex(g=>g[0]===gridMode)+1)%GRIDS.length;gridMode=GRIDS[i][0];store.set('grid',gridMode);toast(GRIDS[i][1])});
+$('hint').addEventListener('click',e=>{if(e.target.id==='whyMore'){openLearn(R&&R.plan?R.plan.main.learn:null);return}const o=$('hint').classList.toggle('open');$('hint').setAttribute('aria-expanded',o)});
 
 /* ---------- analysis ---------- */
 function boxBlur(a,W,H,r){
@@ -187,84 +333,78 @@ function analyze(img){
  return{W,H,iw,ih,lum,clip:clip/N,dark:dark/N,horizon,vline,subject,sym,skyD,gndD,lw,rw};
 }
 
-/* ---------- recommendations ---------- */
+
+
 function nearestThird(x,y){let b=TH[0],bd=9;for(const p of TH){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;b=p}}return{p:b,d:bd}}
-function plan(R){
- const tips=[];let score=100;const P={};
- const hz=R.horizon;
+
+/* ---------- coaching plan ---------- */
+function plan(R,landscape){
+ const steps=[];let score=100;const P={people:[]};
+ const hz=R.horizon,sj=R.subject,sym=R.sym>.78&&(!sj||Math.abs(sj.x-.5)<.12);
+ // scene
+ let scene,best;
+ if(sym){scene='좌우가 닮은 대칭 장면';best='sym'}
+ else if(hz){scene='수평선이 보이는 풍경';best='horizon'}
+ else if(R.vline){scene='건물이나 세로선이 많은 장면';best='level'}
+ else if(sj){scene='눈에 띄는 주인공이 있는 장면';best='thirds'}
+ else{scene='배경이 단순한 장면';best=who==='none'?'thirds':'space'}
  if(hz){
   const tilt=hz.a;
   if(Math.abs(tilt)>=.8){score-=Math.min(30,Math.abs(tilt)*7);
-   tips.push({b:`수평선이 ${Math.abs(tilt).toFixed(1)}° 기울었어요`,s:`화면 속 수평선의 ${tilt>0?'오른쪽':'왼쪽'}이 내려가 있어요. 휴대폰을 ${tilt>0?'시계 방향':'반시계 방향'}으로 살짝 돌려 빨간 선을 초록 선과 나란히 맞추세요.`})}
-  else tips.push({ok:1,b:'수평이 잘 맞아요',s:'기울기가 1° 안쪽이에요. 이대로 유지하세요.'});
-  const target=R.skyD>R.gndD*1.1?2/3:1/3;P.hTarget=target;
-  const hy=hz.c;
+   steps.push({k:'tilt',f:'tilt',learn:'level',b:`수평이 ${Math.abs(tilt).toFixed(1)}° 기울었어요`,s:`휴대폰을 ${tilt>0?'시계 방향':'반시계 방향'}으로 살짝 돌려 가운데 수평계를 노랗게 맞추세요.`,w:'사람의 눈은 수평선을 땅으로 받아들여요. 조금만 기울어도 사진이 한쪽으로 쏟아지는 것처럼 불안해 보여서, 수평은 가장 먼저 맞춰야 해요.'})}
+  const target=R.skyD>R.gndD*1.1?2/3:1/3;P.hTarget=target;const hy=hz.c;
   if(Math.abs(hy-.5)<.08){score-=15;
-   tips.push({b:'수평선이 정중앙에 있어요',s:target>.5?'하늘에 색과 구름이 더 많아요. 카메라를 조금 내려서 수평선을 아래 1/3선에 두면 하늘이 주인공이 돼요.':'아래쪽(땅이나 물)에 볼거리가 더 많아요. 카메라를 조금 올려서 수평선을 위 1/3선에 두세요.'})}
-  else if(Math.abs(hy-target)<.07)tips.push({ok:1,b:'수평선 위치가 좋아요',s:`수평선이 ${target>.5?'아래':'위'} 1/3선 근처에 있어요.`});
-  else{score-=6;tips.push({b:`수평선을 ${target>.5?'아래':'위'} 1/3선으로`,s:`${target>.5?'하늘':'땅이나 물'} 쪽에 볼거리가 더 많아요. 카메라를 살짝 ${target>hy?'올려서':'내려서'} 초록 점선에 맞춰 보세요.`})}
+   steps.push({k:'hmid',f:'horizon',learn:'horizon',b:'수평선이 정중앙에 있어요',s:target>.5?'카메라를 조금 내려서 수평선을 초록 점선(아래 1/3)에 맞추세요.':'카메라를 조금 올려서 수평선을 초록 점선(위 1/3)에 맞추세요.',w:target>.5?'지금 하늘 쪽에 색과 구름이 더 많아요. 하늘을 2/3로 넓히면 "이 사진의 주인공은 하늘"이라고 분명히 말해 줄 수 있어요. 반반이면 무엇을 보여주려는지 흐려져요.':'지금 아래쪽(땅이나 물)에 볼거리가 더 많아요. 그쪽을 2/3로 넓히면 주인공이 분명해져요. 반반이면 무엇을 보여주려는지 흐려져요.'})}
+  else if(Math.abs(hy-target)>=.08){score-=6;
+   steps.push({k:'hpos',f:'horizon',learn:'horizon',b:`수평선을 ${target>.5?'아래':'위'} 1/3선으로`,s:`카메라를 살짝 ${target>hy?'올려서':'내려서'} 초록 점선에 맞추세요.`,w:`${target>.5?'하늘':'땅이나 물'} 쪽에 볼거리가 더 많아요. 볼거리가 많은 쪽을 넓게 담으면 사진의 주인공이 분명해져요.`})}
  }else if(R.vline&&Math.abs(R.vline.a)>=1){score-=Math.min(20,Math.abs(R.vline.a)*5);
-  tips.push({b:`세로선이 ${Math.abs(R.vline.a).toFixed(1)}° 기울었어요`,s:'건물이나 기둥이 비스듬해 보여요. 휴대폰을 똑바로 세우고, 위로 올려 찍지 말고 가슴 높이에서 수직을 맞추세요.'})}
- const sym=R.sym>.78;
- const sj=R.subject;
- if(sj){
+  steps.push({k:'vtilt',f:'tilt',learn:'level',b:`세로선이 ${Math.abs(R.vline.a).toFixed(1)}° 기울었어요`,s:'휴대폰을 가슴 높이에서 똑바로 세워 수평계를 노랗게 맞추세요.',w:'건물이나 기둥이 기울면 넘어질 것처럼 보여요. 휴대폰을 위로 젖히면 원근 때문에 세로선이 안쪽으로 모이니, 똑바로 세워서 찍는 게 좋아요.'})}
+ if(sj&&who==='none'){
   const n=nearestThird(sj.x,sj.y);let tgt=n.p;
-  if(sym&&Math.abs(sj.x-.5)<.1){tgt=[.5,sj.y<.5?sj.y:.5];tips.push({ok:1,b:'대칭 구도가 어울려요',s:'좌우가 닮은 장면이라 주인공을 정중앙에 두는 게 좋아요. 중앙선에 정확히 맞추세요.'})}
-  else if(n.d<.07)tips.push({ok:1,b:'주인공이 삼분할 교차점에 있어요',s:'노란 원이 교차점에 잘 걸려 있어요.'});
-  else{score-=Math.min(28,n.d*110);
+  if(sym)tgt=[.5,sj.y];
+  const d=Math.hypot(tgt[0]-sj.x,tgt[1]-sj.y);
+  if(d>=.07){score-=Math.min(28,d*110);
    const dx=tgt[0]-sj.x,dy=tgt[1]-sj.y,mv=[];
-   if(Math.abs(dx)>.04)mv.push(`카메라를 ${dx>0?'왼쪽':'오른쪽'}으로`);
-   if(Math.abs(dy)>.04)mv.push(`살짝 ${dy>0?'위로 들어서':'아래로 내려서'}`);
-   tips.push({b:'주인공을 교차점으로 옮기세요',s:`가장 눈에 띄는 부분(노란 원)이 ${sj.x>.4&&sj.x<.6&&sj.y>.4&&sj.y<.6?'정중앙':'애매한 위치'}에 있어요. ${mv.join(' ')} 움직이면 초록 점에 와요.`})}
+   if(Math.abs(dx)>.04)mv.push(`${dx>0?'왼쪽':'오른쪽'}으로`);if(Math.abs(dy)>.04)mv.push(`${dy>0?'위로':'아래로'}`);
+   steps.push({k:'subj',f:'subject',learn:sym?'sym':'thirds',b:sym?'주인공을 정중앙에 맞추세요':'주인공을 초록 점으로 옮기세요',s:`카메라를 ${mv.join(', ')} 살짝 돌려 노란 표시를 초록 점에 맞추세요.`,w:sym?'좌우가 닮은 장면은 대칭 자체가 주인공이에요. 정중앙에 정확히 둘수록 강렬하고, 조금만 어긋나도 실수처럼 보여요.':'정중앙의 주인공은 시선이 거기서 멈춰요. 1/3 지점에 두면 눈이 주인공과 배경을 오가며 사진에 움직임과 이야기가 생겨요.'})}
   P.subj=tgt;
-  if(sj.by<.02&&sj.bh<.9){score-=5;tips.push({b:'위쪽이 잘릴 것 같아요',s:'주인공 윗부분이 프레임 끝에 닿아 있어요. 조금 뒤로 물러나거나 카메라를 살짝 올리세요.'})}
- }else{
-  score-=8;tips.push({b:'눈에 띄는 주인공이 없어요',s:'풍경만 있으면 밋밋해 보여요. 사람, 나무, 벤치처럼 시선을 붙잡을 것을 초록 실루엣 자리에 두세요.'});
  }
- // person placement
- const heavyRight=R.rw>R.lw*1.08,heavyLeft=R.lw>R.rw*1.08;
- let px=sym?.5:(heavyRight?1/3:heavyLeft?2/3:(sj&&sj.x>.5?1/3:2/3));
- if(sj&&!sym&&Math.abs(px-sj.x)<.12)px=1-px;
- P.person={x:px,top:.29,h:.6};
- const face=px<.45?'오른쪽':px>.55?'왼쪽':'정면';
- let ps=`인물은 ${px<.45?'왼쪽':px>.55?'오른쪽':'가운데'} ${px===.5?'중앙선':'1/3선'}에 세우고, 눈높이를 위쪽 1/3선에 맞추세요.`;
- if(face!=='정면')ps+=` 몸이나 시선은 ${face}(화면 안쪽)을 향하게 하면 여백이 살아요.`;
- if(hz&&hz.c>.24&&hz.c<.42)ps+=' 지금 수평선이 머리나 목을 가로지를 수 있어요. 카메라를 허리 높이로 낮춰 수평선이 어깨 아래로 오게 하세요.';
- tips.push({ok:1,b:'인물을 세운다면 여기',s:ps});
- // exposure
- if(R.lum<70){score-=8;tips.push({b:'사진이 어두워요',s:'밝은 쪽을 등지고 서거나, 화면에서 주인공을 길게 눌러 노출을 올리세요.'})}
- else if(R.clip>.15){score-=8;tips.push({b:'밝은 부분이 하얗게 날아갔어요',s:'하늘을 탭한 뒤 노출 슬라이더를 살짝 내리면 색이 살아나요.'})}
- else if(R.lum>200){score-=6;tips.push({b:'사진이 너무 밝아요',s:'노출을 조금 내려 보세요.'})}
- // crop
- P.crop=bestCrop(R,P);
- if(P.crop)tips.push({ok:1,b:'이미 찍었다면 잘라서 살리기',s:'점선 사각형대로 잘라내면 주인공과 수평선이 1/3선에 맞아요.'});
- tips.sort((a,b)=>(a.ok?1:0)-(b.ok?1:0));
- return{tips,score:Math.max(20,Math.round(score)),P};
+ // people
+ if(who!=='none'){
+  const heavyR=R.rw>R.lw*1.08,heavyL=R.lw>R.rw*1.08;
+  let side=sym?.5:(sj?(sj.x>.5?1/3:2/3):heavyR?1/3:heavyL?2/3:1/3);
+  const eye=1/3;
+  if(who==='one'){const h=landscape?.62:.6;P.people=[{x:side,top:eye-.068*h,h}];
+   const face=side<.45?'오른쪽':side>.55?'왼쪽':'';
+   steps.push({k:'p1',f:'people',ok:1,learn:face?'space':'sym',b:'초록 실루엣 자리에 서 주세요',s:`눈높이를 위쪽 1/3선에${face?`, 시선은 ${face}(화면 안쪽)으로`:''} 맞추면 좋아요.`,w:face?`${sj?'배경의 볼거리 반대편':'무게가 덜 실린 쪽'} 1/3선에 서면 사람과 배경이 균형을 이뤄요. 시선 앞에 여백이 있으면 보는 사람도 그 시선을 따라 장면을 읽어요. 눈이 위쪽 1/3선에 오면 얼굴이 가장 자연스럽게 강조돼요.`:'좌우가 닮은 장면이라 가운데에 서면 대칭이 사람을 받쳐 줘요. 눈높이를 위쪽 1/3선에 맞추세요.'})}
+  else if(who==='two'){const h=landscape?.58:.54,cx=sym?.5:(landscape?side:.5),g=h*.2*(R.H/R.W);P.people=[{x:cx-g/2,top:eye-.068*h,h},{x:cx+g/2,top:eye-.068*h+h*.05,h:h*.95}];
+   steps.push({k:'p2',f:'people',ok:1,learn:'pair',b:'두 사람은 어깨를 살짝 겹쳐 서세요',s:'몸을 서로 쪽으로 조금 돌리고, 키 큰 사람이 살짝 뒤에 서면 자연스러워요.',w:'둘 사이에 틈이 크면 사진이 두 장으로 갈라져 보여요. 어깨가 겹치면 관계가 느껴지는 한 덩어리가 되고, 키 차이로 생긴 눈높이 대각선이 사진에 리듬을 줘요.'})}
+  else{const h=landscape?.44:.36,sp=h*.3,t0=eye-.068*h;
+   P.people=[[-1,0],[0,-.03],[1,0],[-.5,.15],[.5,.15]].map(([o,dt])=>({x:.5+o*sp*(R.H/R.W),top:t0+dt*h,h}));
+   if(!landscape){score-=5;steps.push({k:'rot',f:'people',learn:'orient',b:'단체 사진은 가로로 돌려 찍어요',s:'휴대폰을 옆으로 눕히면 화면도 가로로 바뀌어요.',w:'여러 명이 나란히 서면 가로로 넓은 모양이 돼요. 사진 모양이 주인공의 모양을 닮아야 양옆이 잘리지 않고 화면이 꽉 차요.'})}
+   steps.push({k:'pg',f:'people',ok:1,learn:'group',b:'뒷줄 셋, 앞줄 둘로 엇갈려 서세요',s:'얼굴이 지그재그가 되게, 양 끝은 화면 끝에서 한 뼘 띄우세요.',w:'일렬로 서면 얼굴이 한 줄로 늘어서 단조로워요. 엇갈려 서면 시선이 얼굴에서 얼굴로 흐르고, 누구도 가려지지 않아요.'})}
+  P.people=P.people.map(p=>({...p,x:Math.min(.92,Math.max(.08,p.x))}));
+  if(hz&&hz.c>.2&&hz.c<.42){score-=6;steps.push({k:'neck',f:'horizon',learn:'horizon',b:'수평선이 목을 지나가요',s:'카메라를 허리 높이로 낮추면 수평선이 어깨 아래로 내려가요.',w:'수평선이나 난간 같은 선이 목을 가로지르면 머리가 잘린 것처럼 보여요. 선이 어깨 아래나 머리 위로 지나가게 하세요.'})}
+ }
+ // light
+ if(R.lum<70){score-=8;steps.push({k:'dark',f:'light',learn:'thirds',b:'화면이 어두워요',s:'주인공을 길게 눌러 초점을 잡고 노출을 올리세요.',w:'어두우면 노이즈가 생기고 색이 탁해져요. 빛을 등지기보다 빛이 얼굴 쪽으로 오게 서면 훨씬 맑게 나와요.'})}
+ else if(R.clip>.15){score-=8;steps.push({k:'clip',f:'light',learn:'horizon',b:'밝은 곳이 하얗게 날아가요',s:'하늘을 탭하고 노출을 살짝 내리세요.',w:'하얗게 날아간 부분은 나중에 보정해도 되살릴 수 없어요. 조금 어둡게 찍고 나중에 밝히는 편이 안전해요.'})}
+ const fixes=steps.filter(s=>!s.ok),oks=steps.filter(s=>s.ok);
+ if(!fixes.length&&!oks.length)oks.push({k:'ok',f:'none',ok:1,learn:best,b:'좋아요, 지금 찍으세요',s:'수평과 배치가 모두 안정적이에요.',w:'수평이 맞고 주인공이 제자리에 있어요. 이 상태에서 한 장, 살짝 다르게 한 장 더 찍어 비교해 보세요.'});
+ const main=fixes[0]||oks[0];
+ return{steps,score:Math.max(20,Math.round(score)),P,main,fixing:!!fixes[0],scene,best};
 }
-function bestCrop(R,P){
- const sj=R.subject,hz=R.horizon;if(!sj&&!hz)return null;
- const f=(ox,oy,s)=>{let v=.25*s;
-  if(sj){const sx=(sj.x-ox)/s,sy=(sj.y-oy)/s;if(sx<.08||sx>.92||sy<.08||sy>.92)return -9;v-=nearestThird(sx,sy).d}
-  if(hz){const hy=(hz.c-oy)/s;if(hy<.05||hy>.95)return -9;v-=.6*Math.abs(hy-(P.hTarget||1/3))}
-  return v};
- const base=f(0,0,1);let best={v:base};
- for(const s of[.92,.84,.76])for(let ox=0;ox<=1-s+1e-6;ox+=.02)for(let oy=0;oy<=1-s+1e-6;oy+=.02){const v=f(ox,oy,s);if(v>best.v)best={v,x:ox,y:oy,s}}
- return best.s&&best.v-base>.04?best:null;
-}
-
-
 
 /* ---------- camera ---------- */
 async function startCam(){
  if(stream)stream.getTracks().forEach(t=>t.stop());
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('이 브라우저는 카메라를 지원하지 않아요. 사파리나 크롬에서 열어 주세요.');
  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1440}}});
- v.srcObject=stream;await v.play();
- v.style.transform=facing==='user'?'scaleX(-1)':'';
+ v.srcObject=stream;await v.play();v.style.transform=facing==='user'?'scaleX(-1)':'';
 }
 $('go').addEventListener('click',async()=>{
  $('err').textContent='';
- try{await startCam();$('start').style.display='none';requestAnimationFrame(loop)}
+ try{await startCam();$('start').style.display='none';if(!started){started=true;requestAnimationFrame(loop)}}
  catch(e){$('err').textContent=e.name==='NotAllowedError'?'카메라 권한이 꺼져 있어요. 브라우저 설정에서 허용한 뒤 다시 눌러 주세요.':(e.message||'카메라를 켤 수 없어요.')}
 });
 $('flip').addEventListener('click',async()=>{facing=facing==='environment'?'user':'environment';S=null;R=null;try{await startCam()}catch(e){}});
@@ -273,13 +413,11 @@ $('flip').addEventListener('click',async()=>{facing=facing==='environment'?'user
 const small=document.createElement('canvas');const sctx=small.getContext('2d',{willReadFrequently:true});
 const ema=(o,n,k)=>o==null?n:o*(1-k)+n*k;
 function smooth(n){
- if(!S)S={hz:null,hzMiss:0,sj:null,sjMiss:0,vl:null,vlMiss:0};
+ if(!S||S.ar!==n.W/n.H)S={ar:n.W/n.H,hz:null,hzMiss:0,sj:null,sjMiss:0,vl:null,vlMiss:0};
  const k=.35;
- if(n.horizon){const h=n.horizon;S.hz=S.hz?{a:ema(S.hz.a,h.a,k),c:ema(S.hz.c,h.c,k),frac:h.frac}:{...h};S.hz.tan=Math.tan(S.hz.a*Math.PI/180);S.hzMiss=0}
- else if(++S.hzMiss>3)S.hz=null;
+ if(n.horizon){const h=n.horizon;S.hz=S.hz?{a:ema(S.hz.a,h.a,k),c:ema(S.hz.c,h.c,k),frac:h.frac}:{...h};S.hz.tan=Math.tan(S.hz.a*Math.PI/180);S.hzMiss=0}else if(++S.hzMiss>3)S.hz=null;
  if(n.vline){const h=n.vline;S.vl=S.vl?{...h,a:ema(S.vl.a,h.a,k)}:{...h};S.vlMiss=0}else if(++S.vlMiss>3)S.vl=null;
- if(n.subject){const j=n.subject;if(S.sj&&Math.hypot(S.sj.x-j.x,S.sj.y-j.y)<.25){for(const f of['x','y','bx','by','bw','bh'])S.sj[f]=ema(S.sj[f],j[f],k)}else S.sj={...j};S.sjMiss=0}
- else if(++S.sjMiss>3)S.sj=null;
+ if(n.subject){const j=n.subject;if(S.sj&&Math.hypot(S.sj.x-j.x,S.sj.y-j.y)<.25){for(const f of['x','y','bx','by','bw','bh'])S.sj[f]=ema(S.sj[f],j[f],k)}else S.sj={...j};S.sjMiss=0}else if(++S.sjMiss>3)S.sj=null;
  return{...n,horizon:S.hz,subject:S.sj,vline:S.vl};
 }
 function tick(){
@@ -287,19 +425,17 @@ function tick(){
  try{
   const w=160,h=Math.round(v.videoHeight*w/v.videoWidth);small.width=w;small.height=h;
   sctx.save();if(facing==='user'){sctx.translate(w,0);sctx.scale(-1,1)}sctx.drawImage(v,0,0,w,h);sctx.restore();
-  R=smooth(analyze(small));R.plan=plan(R);updateUI();
+  R=smooth(analyze(small));R.plan=plan(R,v.videoWidth>v.videoHeight);updateUI();
  }finally{busy=false}
 }
 function updateUI(){
- const {tips,score}=R.plan;
- const fix=tips.find(t=>!t.ok);const t=fix||tips[0];
- const now=performance.now();
- if(t.b!==lastTip&&now-tipSince>1400){lastTip=t.b;tipSince=now;
+ const p=R.plan,m=p.main,now=performance.now();
+ if(m.k!==lastKey&&now-tipSince>1400){lastKey=m.k;tipSince=now;
   const box=$('hint').querySelector('.txt');box.classList.add('fade');
-  setTimeout(()=>{$('hint').className=fix?'':'good';box.querySelector('b').textContent=fix?t.b:'좋아요, 지금 찍으세요';box.querySelector('span').textContent=t.s;box.classList.remove('fade')},220)}
- $('sc').textContent=score;
- const arc=$('arc');arc.style.strokeDashoffset=113.1*(1-score/100);arc.style.stroke=score>=85?C.g:score>=65?C.y:C.r;
- // level
+  setTimeout(()=>{$('hint').classList.toggle('good',!p.fixing);box.querySelector('b').textContent=m.b;box.querySelector('.sub').textContent=m.s;
+   $('scene').textContent=`이 배경은 ${p.scene} · 어울리는 구도: ${L.find(c=>c.id===p.best).name}`;$('whyText').textContent=m.w;box.classList.remove('fade')},220)}
+ $('sc').textContent=p.score;
+ const arc=$('arc');arc.style.strokeDashoffset=106.8*(1-p.score/100);arc.style.stroke=p.score>=85?C.g:p.score>=65?C.y:C.r;
  const ln=R.horizon||R.vline,lv=$('level');
  if(ln){const ok=Math.abs(ln.a)<.8;lv.className=ok?'on ok':'on';lv.querySelector('s').style.transform=`rotate(${R.horizon?ln.a:-ln.a}deg)`;
   if(ok&&!wasLevel&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}wasLevel=ok}
@@ -308,20 +444,8 @@ function updateUI(){
 let lastA=0;
 function loop(t){requestAnimationFrame(loop);if(t-lastA>280){lastA=t;tick()}draw(t)}
 
-/* ---------- drawing ---------- */
+/* ---------- drawing: one thing at a time ---------- */
 function seg(x,a,b,c,d,col,w,dash){x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.stroke();x.setLineDash([])}
-function pill(x,text,cx,cy,col){
- x.font='600 12px "Pretendard Variable",Pretendard,-apple-system,sans-serif';const w=x.measureText(text).width+16,h=22;
- x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.roundRect?x.roundRect(cx-w/2,cy-h/2,w,h,11):x.rect(cx-w/2,cy-h/2,w,h);x.fill();
- x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';x.fillText(text,cx,cy+.5);
-}
-function person(x,cx,top,h){
- const P=[[-.05,.15],[.05,.15],[.15,.2],[.17,.5],[.12,.5],[.1,.3],[.09,.55],[.08,1],[.02,1],[0,.6],[-.02,1],[-.08,1],[-.09,.55],[-.1,.3],[-.12,.5],[-.17,.5],[-.15,.2]];
- x.save();x.beginPath();P.forEach((p,i)=>{const X=cx+p[0]*h,Y=top+p[1]*h;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.closePath();
- x.moveTo(cx+.07*h,top+.075*h);x.arc(cx,top+.075*h,.07*h,0,7);
- x.fillStyle='rgba(48,209,88,.16)';x.fill();x.strokeStyle=C.g;x.lineWidth=1.5;x.setLineDash([5,4]);x.lineJoin='round';x.stroke();x.restore();
- pill(x,'여기 서기',cx,top-16,C.g);
-}
 function spiral(x,W,H){
  const phi=1.618;let r={x:0,y:0,w:phi,h:1};const pts=[];
  for(let i=0;i<9;i++){const d=i%4;let s,cx,cy,a0;
@@ -331,12 +455,12 @@ function spiral(x,W,H){
   else{s=r.w;cx=r.x+s;cy=r.y+r.h-s;a0=.5*Math.PI;r={x:r.x,y:r.y,w:r.w,h:r.h-s}}
   for(let t=0;t<=16;t++){const a=a0+t/16*Math.PI/2;pts.push([cx+s*Math.cos(a),cy+s*Math.sin(a)])}}
  const land=W>=H;x.beginPath();pts.forEach((p,i)=>{const X=land?p[0]/phi*W:p[1]*W,Y=land?p[1]*H:p[0]/phi*H;i?x.lineTo(X,Y):x.moveTo(X,Y)});
- x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=1;x.stroke();
+ x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=1;x.stroke();
 }
-function brackets(x,cx,cy,s,col){
- const h=s/2,l=Math.max(10,s*.22);x.strokeStyle=col;x.lineWidth=2;x.lineCap='round';x.beginPath();
+function brackets(x,cx,cy,s,col,a){
+ const h=s/2,l=Math.max(10,s*.22);x.save();x.globalAlpha=a;x.strokeStyle=col;x.lineWidth=2;x.lineCap='round';x.beginPath();
  for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const px=cx+sx*h,py=cy+sy*h;x.moveTo(px-sx*l,py);x.lineTo(px,py);x.lineTo(px,py-sy*l)}
- x.stroke();x.lineCap='butt';
+ x.stroke();x.restore();
 }
 function draw(t){
  const k=devicePixelRatio||1,cw=ov.clientWidth,ch=ov.clientHeight;
@@ -345,26 +469,25 @@ function draw(t){
  if(!v.videoWidth)return;
  const s=Math.min(cw/v.videoWidth,ch/v.videoHeight),W=v.videoWidth*s,H=v.videoHeight*s,ox=(cw-W)/2,oy=(ch-H)/2;
  x.setTransform(k,0,0,k,ox*k,oy*k);
- if(layers.grid)for(const f of[1/3,2/3]){seg(x,f*W,0,f*W,H,'rgba(255,255,255,.42)',1);seg(x,0,f*H,W,f*H,'rgba(255,255,255,.42)',1)}
- if(layers.diag){seg(x,0,0,W,H,'rgba(255,255,255,.35)',1,[4,6]);seg(x,W,0,0,H,'rgba(255,255,255,.35)',1,[4,6])}
- if(layers.spiral)spiral(x,W,H);
- if(!R)return;const P=R.plan.P;
+ if(gridMode==='thirds')for(const f of[1/3,2/3]){seg(x,f*W,0,f*W,H,'rgba(255,255,255,.35)',1);seg(x,0,f*H,W,f*H,'rgba(255,255,255,.35)',1)}
+ else if(gridMode==='spiral')spiral(x,W,H);
+ if(!R||!R.plan)return;const p=R.plan,P=p.P,focus=p.fixing?p.main.f:'none';
  const hz=R.horizon;
- if(hz){const y0=(hz.c-hz.tan*.5*R.W/R.H)*H,y1=(hz.c+hz.tan*.5*R.W/R.H)*H,lvl=Math.abs(hz.a)<.8;
-  if(P.hTarget&&(!lvl||Math.abs(hz.c-P.hTarget)>=.07)){seg(x,0,P.hTarget*H,W,P.hTarget*H,C.g,1.5,[8,6]);pill(x,'수평선을 여기로',W-62,P.hTarget*H-16,C.g)}
-  seg(x,0,y0,W,y1,lvl?'rgba(255,255,255,.75)':C.r,lvl?1.5:2)}
- if(layers.person&&P.person)person(x,P.person.x*W,P.person.top*H,P.person.h*H);
- const sj=R.subject;
- if(sj){const sx=sj.x*W,sy=sj.y*H,sz=Math.min(Math.max(56,Math.min(sj.bw*W,sj.bh*H)*1.1),Math.min(W,H)*.35);
-  brackets(x,sx,sy,sz,C.y);
-  if(P.subj&&Math.hypot(P.subj[0]-sj.x,P.subj[1]-sj.y)>.04){const tx=P.subj[0]*W,ty=P.subj[1]*H,a=Math.atan2(ty-sy,tx-sx),d=Math.hypot(tx-sx,ty-sy);
-   const st=Math.min(sz/2+6,d*.4),en=d-16;
-   if(en>st){seg(x,sx+Math.cos(a)*st,sy+Math.sin(a)*st,sx+Math.cos(a)*en,sy+Math.sin(a)*en,C.g,2,[2,5]);
-    const ex=sx+Math.cos(a)*en,ey=sy+Math.sin(a)*en,L=8;x.beginPath();x.moveTo(ex+Math.cos(a)*2,ey+Math.sin(a)*2);x.lineTo(ex-L*Math.cos(a-.5),ey-L*Math.sin(a-.5));x.lineTo(ex-L*Math.cos(a+.5),ey-L*Math.sin(a+.5));x.closePath();x.fillStyle=C.g;x.fill()}
-   const p=(Math.sin(t/300)+1)/2;
-   x.beginPath();x.arc(tx,ty,10+p*5,0,7);x.strokeStyle=`rgba(48,209,88,${.35+(1-p)*.4})`;x.lineWidth=2;x.stroke();
-   x.beginPath();x.arc(tx,ty,4,0,7);x.fillStyle=C.g;x.fill()}
+ if(hz&&(focus==='tilt'||focus==='horizon')){
+  const y0=(hz.c-hz.tan*.5*R.W/R.H)*H,y1=(hz.c+hz.tan*.5*R.W/R.H)*H;
+  if(focus==='horizon'&&P.hTarget)seg(x,0,P.hTarget*H,W,P.hTarget*H,C.g,2,[8,6]);
+  seg(x,0,y0,W,y1,focus==='tilt'?C.r:'rgba(255,255,255,.8)',2);
  }
+ const dim=focus==='tilt'||focus==='horizon'||focus==='subject'?.45:1;
+ if(P.people.length){const ord=P.people.map((q,i)=>[q,i]).sort((a,b)=>a[0].top-b[0].top);for(const[q]of ord)figCanvas(x,q.x*W,q.top*H,q.h*H,dim)}
+ const sj=R.subject;
+ if(sj&&who==='none'){const sx=sj.x*W,sy=sj.y*H,sz=Math.min(Math.max(56,Math.min(sj.bw*W,sj.bh*H)*1.1),Math.min(W,H)*.35);
+  const act=focus==='subject';brackets(x,sx,sy,sz,C.y,act||focus==='none'?1:.4);
+  if(act&&P.subj){const tx=P.subj[0]*W,ty=P.subj[1]*H,a=Math.atan2(ty-sy,tx-sx),d=Math.hypot(tx-sx,ty-sy),st=Math.min(sz/2+6,d*.4),en=d-16;
+   if(en>st){seg(x,sx+Math.cos(a)*st,sy+Math.sin(a)*st,sx+Math.cos(a)*en,sy+Math.sin(a)*en,C.g,2,[2,5]);
+    const ex=sx+Math.cos(a)*en,ey=sy+Math.sin(a)*en,Lh=8;x.beginPath();x.moveTo(ex+Math.cos(a)*2,ey+Math.sin(a)*2);x.lineTo(ex-Lh*Math.cos(a-.5),ey-Lh*Math.sin(a-.5));x.lineTo(ex-Lh*Math.cos(a+.5),ey-Lh*Math.sin(a+.5));x.closePath();x.fillStyle=C.g;x.fill()}
+   const q=(Math.sin(t/300)+1)/2;x.beginPath();x.arc(tx,ty,10+q*5,0,7);x.strokeStyle=`rgba(48,209,88,${.35+(1-q)*.4})`;x.lineWidth=2;x.stroke();
+   x.beginPath();x.arc(tx,ty,4,0,7);x.fillStyle=C.g;x.fill()}}
 }
 
 /* ---------- capture ---------- */
