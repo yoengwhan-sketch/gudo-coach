@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>구도 코치 라이브</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.45 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#top{padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:#000c;min-height:76px}
+#top b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:24px;line-height:1.1}
+#top span{display:block;font-size:14px;color:#cfcfcb;margin-top:3px}
+#top.good b{color:#3ee0a0}
+#view{position:relative;overflow:hidden}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bottom{padding:10px 14px calc(env(safe-area-inset-bottom) + 14px);background:#000c}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.chips button{flex:none;font:inherit;font-size:14px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid #555;background:#111;color:#ddd}
+.chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#shot{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:#ff4b3a;box-shadow:0 0 0 3px #000 inset}
+#shot:active{transform:scale(.94)}
+.side{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#111;color:#fff;justify-self:start}
+#flip{justify-self:end}
+#thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;border:2px solid #fff;display:none;justify-self:start}
+#score{position:absolute;right:10px;top:10px;background:#000a;border-radius:12px;padding:4px 10px;font-family:"Do Hyeon",sans-serif;font-size:26px;color:#ff4b3a}
+#score small{font-family:"Noto Sans KR";font-size:12px;color:#ccc;display:block;line-height:1}
+#start{position:fixed;inset:0;background:#0b0b0c;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;z-index:5}
+#start h1{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:44px;margin:0;line-height:1.05}
+#start h1 i{display:inline-block;width:.42em;height:.42em;border-radius:50%;background:#ff4b3a;vertical-align:.25em;margin-right:.3em}
+#start p{color:#bdbdb9;max-width:30em;margin:0 auto}
+#go{font:inherit;font-size:18px;font-weight:700;min-height:54px;padding:0 28px;border-radius:999px;border:0;background:#ff4b3a;color:#fff;justify-self:center}
+#err{color:#ff8a7d;font-size:15px}
+#sheet{position:fixed;inset:auto 0 0 0;background:#151516;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);display:none;z-index:6}
+#sheet.on{display:block}
+#sheet img{width:100%;max-height:55vh;object-fit:contain;border-radius:10px;background:#000}
+#sheet .row2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#sheet a,#sheet button{flex:1;font:inherit;font-size:16px;min-height:48px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;display:grid;place-items:center;text-decoration:none}
+#sheet .pri{background:#ff4b3a;border-color:#ff4b3a;font-weight:700}
+#sheet p{font-size:13px;color:#aaa;margin:8px 0 0}
+button:focus-visible,a:focus-visible{outline:3px solid #ff4b3a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="start">
+<h1><i></i>구도 코치 라이브</h1>
+<p>카메라를 비추면 배경을 실시간으로 읽고, 수평선과 주인공 위치, 인물을 세울 자리를 화면 위에 그려 드려요.</p>
+<button id="go">카메라 켜기</button>
+<p id="err"></p>
+</div>
+
+<div id="app">
+<div id="top"><b>카메라를 천천히 움직여 보세요</b><span>배경을 읽는 중이에요.</span></div>
+<div id="view"><video id="v" playsinline muted autoplay></video><canvas id="ov"></canvas><div id="score">–<small>구도 점수</small></div></div>
+<div id="bottom">
+<div class="chips" id="chips"></div>
+<div class="row"><span><img id="thumb" alt="방금 찍은 사진"></span><button id="shot" aria-label="촬영"></button><button class="side" id="flip">전후면 전환</button></div>
+</div>
+</div>
+
+<div id="sheet"><img id="sheetImg" alt="찍은 사진"><div class="row2"><a id="save" class="pri" download="gudo.jpg">저장하기</a><button id="share">공유</button><button id="close">닫기</button></div><p>저장이 안 되면 사진을 길게 눌러 "사진에 저장"을 고르세요.</p></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TH=[[1/3,1/3],[2/3,1/3],[1/3,2/3],[2/3,2/3]];
+const layers={grid:true,person:true,spiral:false,diag:false};
+const names={grid:'삼분할',person:'인물 자리',spiral:'황금나선',diag:'대각선'};
+const v=$('v'),ov=$('ov');
+let stream=null,facing='environment',R=null,S=null,busy=false,lastTip='',tipSince=0;
+
+$('chips').innerHTML=Object.keys(layers).map(k=>`<button data-k="${k}" aria-pressed="${layers[k]}">${names[k]}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;layers[b.dataset.k]=!layers[b.dataset.k];b.setAttribute('aria-pressed',layers[b.dataset.k])});
+
+/* ---------- analysis ---------- */
+function boxBlur(a,W,H,r){
+ const t=new Float32Array(a.length),o=new Float32Array(a.length);
+ for(let y=0;y<H;y++){let s=0,n=0;for(let x=-r;x<W;x++){if(x+r<W){s+=a[y*W+x+r];n++}if(x-r-1>=0){s-=a[y*W+x-r-1];n--}if(x>=0)t[y*W+x]=s/n}}
+ for(let x=0;x<W;x++){let s=0,n=0;for(let y=-r;y<H;y++){if(y+r<H){s+=t[(y+r)*W+x];n++}if(y-r-1>=0){s-=t[(y-r-1)*W+x];n--}if(y>=0)o[y*W+x]=s/n}}
+ return o;
+}
+function analyze(img){
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+ const W=Math.min(320,iw),H=Math.max(8,Math.round(ih*W/iw));
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});
+ x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data;const N=W*H;
+ let rr=new Float32Array(N),gg=new Float32Array(N),bb=new Float32Array(N),L=new Float32Array(N),S=new Float32Array(N);
+ let lum=0,clip=0,dark=0;
+ for(let i=0;i<N;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];rr[i]=r;gg[i]=g;bb[i]=b;const l=.299*r+.587*g+.114*b;L[i]=l;lum+=l;if(l>245)clip++;if(l<12)dark++;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);S[i]=mx?(mx-mn)/mx:0}
+ lum/=N;
+ // sobel
+ const GX=new Float32Array(N),GY=new Float32Array(N),M=new Float32Array(N);
+ for(let y=1;y<H-1;y++)for(let xx=1;xx<W-1;xx++){const i=y*W+xx;
+  const gx=L[i-W+1]+2*L[i+1]+L[i+W+1]-L[i-W-1]-2*L[i-1]-L[i+W-1];
+  const gy=L[i+W-1]+2*L[i+W]+L[i+W+1]-L[i-W-1]-2*L[i-W]-L[i-W+1];
+  GX[i]=gx;GY[i]=gy;M[i]=Math.hypot(gx,gy)}
+ const sorted=Array.from(M).sort((a,b)=>a-b);const thr=Math.max(40,sorted[Math.floor(N*.85)]);
+ function hough(vert){
+  const A=[];for(let a=-15;a<=15.01;a+=.5)A.push(a);
+  const Lg=vert?H:W,Mo=vert?W:H;const acc=new Float32Array(A.length*Mo);const tn=A.map(a=>Math.tan(a*Math.PI/180));
+  for(let y=1;y<H-1;y++)for(let xx=1;xx<W-1;xx++){const i=y*W+xx,m=M[i];if(m<thr)continue;
+   const ax=Math.abs(GX[i]),ay=Math.abs(GY[i]);if(vert?ax<2*ay:ay<2*ax)continue;
+   const u=vert?y:xx,v=vert?xx:y;
+   for(let k=0;k<A.length;k++){const cc=Math.round(v-tn[k]*(u-Lg/2));if(cc>=0&&cc<Mo)acc[k*Mo+cc]+=m}}
+  let best=0,bk=0,bc=0;const lo=Math.floor(Mo*.06),hi=Math.ceil(Mo*.94);
+  for(let k=0;k<A.length;k++)for(let cc=lo;cc<hi;cc++){const v=acc[k*Mo+cc];if(v>best){best=v;bk=k;bc=cc}}
+  let hit=0;for(let u=0;u<Lg;u++){const v=Math.round(bc+tn[bk]*(u-Lg/2));let ok=false;for(let dv=-1;dv<=1;dv++){const vv=v+dv;if(vv<0||vv>=Mo)continue;const i=vert?u*W+vv:vv*W+u;if(M[i]>=thr*.7)ok=true}if(ok)hit++}
+  return{a:A[bk],c:bc/Mo,frac:hit/Lg,tan:tn[bk]};
+ }
+ const hz=hough(false),vt=hough(true);
+ const horizon=hz.frac>.55?hz:null;
+ const vline=vt.frac>.55?vt:null;
+ // saliency
+ const r2=boxBlur(rr,W,H,2),g2=boxBlur(gg,W,H,2),b2=boxBlur(bb,W,H,2);
+ let mr=0,mg=0,mb=0;for(let i=0;i<N;i++){mr+=r2[i];mg+=g2[i];mb+=b2[i]}mr/=N;mg/=N;mb/=N;
+ const s1=new Float32Array(N);let m1=0;for(let i=0;i<N;i++){const v=Math.hypot(r2[i]-mr,(g2[i]-mg)*1.2,b2[i]-mb);s1[i]=v;if(v>m1)m1=v}
+ const ed=boxBlur(M,W,H,4);let m2=0;for(let i=0;i<N;i++)if(ed[i]>m2)m2=ed[i];
+ let sal=new Float32Array(N);
+ for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const i=y*W+xx;const dc=Math.hypot(xx/W-.5,y/H-.5)/.707;sal[i]=(.72*s1[i]/(m1||1)+.28*ed[i]/(m2||1))*(1-.25*dc)}
+ sal=boxBlur(sal,W,H,5);let smax=0,ssum=0;for(let i=0;i<N;i++){if(sal[i]>smax)smax=sal[i];ssum+=sal[i]}
+ let cx=0,cy=0,cw=0,x0=W,y0=H,x1=0,y1=0,inS=0,inN=0,lw=0,rw=0;
+ for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const i=y*W+xx,v=sal[i];if(xx<W/2)lw+=v;else rw+=v;
+  if(v>=smax*.68){const w=v*v;cx+=xx*w;cy+=y*w;cw+=w;inS+=v;inN++;if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}}
+ const area=inN/N,contrast=(inS/inN)/(ssum/N);
+ const subject=cw&&area<.35&&contrast>1.25?{x:cx/cw/W,y:cy/cw/H,bx:x0/W,by:y0/H,bw:(x1-x0)/W,bh:(y1-y0)/H,strength:contrast}:null;
+ // symmetry
+ let sd=0;for(let y=0;y<H;y++)for(let xx=0;xx<W/2;xx++)sd+=Math.abs(L[y*W+xx]-L[y*W+W-1-xx]);
+ const sym=Math.max(0,1-sd/(N/2)/255*5);
+ // sky vs ground detail
+ let skyD=0,gndD=0;if(horizon){let sn=0,gn=0;for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const hy=(horizon.c*H+horizon.tan*(xx-W/2));const i=y*W+xx;const v=ed[i]/(m2||1)+S[i]*.8;if(y<hy-3){skyD+=v;sn++}else if(y>hy+3){gndD+=v;gn++}}skyD/=sn||1;gndD/=gn||1}
+ return{W,H,iw,ih,lum,clip:clip/N,dark:dark/N,horizon,vline,subject,sym,skyD,gndD,lw,rw};
+}
+
+/* ---------- recommendations ---------- */
+function nearestThird(x,y){let b=TH[0],bd=9;for(const p of TH){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;b=p}}return{p:b,d:bd}}
+function plan(R){
+ const tips=[];let score=100;const P={};
+ const hz=R.horizon;
+ if(hz){
+  const tilt=hz.a;
+  if(Math.abs(tilt)>=.8){score-=Math.min(30,Math.abs(tilt)*7);
+   tips.push({b:`수평선이 ${Math.abs(tilt).toFixed(1)}° 기울었어요`,s:`화면 속 수평선의 ${tilt>0?'오른쪽':'왼쪽'}이 내려가 있어요. 휴대폰을 ${tilt>0?'시계 방향':'반시계 방향'}으로 살짝 돌려 빨간 선을 초록 선과 나란히 맞추세요.`})}
+  else tips.push({ok:1,b:'수평이 잘 맞아요',s:'기울기가 1° 안쪽이에요. 이대로 유지하세요.'});
+  const target=R.skyD>R.gndD*1.1?2/3:1/3;P.hTarget=target;
+  const hy=hz.c;
+  if(Math.abs(hy-.5)<.08){score-=15;
+   tips.push({b:'수평선이 정중앙에 있어요',s:target>.5?'하늘에 색과 구름이 더 많아요. 카메라를 조금 내려서 수평선을 아래 1/3선에 두면 하늘이 주인공이 돼요.':'아래쪽(땅이나 물)에 볼거리가 더 많아요. 카메라를 조금 올려서 수평선을 위 1/3선에 두세요.'})}
+  else if(Math.abs(hy-target)<.07)tips.push({ok:1,b:'수평선 위치가 좋아요',s:`수평선이 ${target>.5?'아래':'위'} 1/3선 근처에 있어요.`});
+  else{score-=6;tips.push({b:`수평선을 ${target>.5?'아래':'위'} 1/3선으로`,s:`${target>.5?'하늘':'땅이나 물'} 쪽에 볼거리가 더 많아요. 카메라를 살짝 ${target>hy?'올려서':'내려서'} 초록 점선에 맞춰 보세요.`})}
+ }else if(R.vline&&Math.abs(R.vline.a)>=1){score-=Math.min(20,Math.abs(R.vline.a)*5);
+  tips.push({b:`세로선이 ${Math.abs(R.vline.a).toFixed(1)}° 기울었어요`,s:'건물이나 기둥이 비스듬해 보여요. 휴대폰을 똑바로 세우고, 위로 올려 찍지 말고 가슴 높이에서 수직을 맞추세요.'})}
+ const sym=R.sym>.78;
+ const sj=R.subject;
+ if(sj){
+  const n=nearestThird(sj.x,sj.y);let tgt=n.p;
+  if(sym&&Math.abs(sj.x-.5)<.1){tgt=[.5,sj.y<.5?sj.y:.5];tips.push({ok:1,b:'대칭 구도가 어울려요',s:'좌우가 닮은 장면이라 주인공을 정중앙에 두는 게 좋아요. 중앙선에 정확히 맞추세요.'})}
+  else if(n.d<.07)tips.push({ok:1,b:'주인공이 삼분할 교차점에 있어요',s:'노란 원이 교차점에 잘 걸려 있어요.'});
+  else{score-=Math.min(28,n.d*110);
+   const dx=tgt[0]-sj.x,dy=tgt[1]-sj.y,mv=[];
+   if(Math.abs(dx)>.04)mv.push(`카메라를 ${dx>0?'왼쪽':'오른쪽'}으로`);
+   if(Math.abs(dy)>.04)mv.push(`살짝 ${dy>0?'위로 들어서':'아래로 내려서'}`);
+   tips.push({b:'주인공을 교차점으로 옮기세요',s:`가장 눈에 띄는 부분(노란 원)이 ${sj.x>.4&&sj.x<.6&&sj.y>.4&&sj.y<.6?'정중앙':'애매한 위치'}에 있어요. ${mv.join(' ')} 움직이면 초록 점에 와요.`})}
+  P.subj=tgt;
+  if(sj.by<.02&&sj.bh<.9){score-=5;tips.push({b:'위쪽이 잘릴 것 같아요',s:'주인공 윗부분이 프레임 끝에 닿아 있어요. 조금 뒤로 물러나거나 카메라를 살짝 올리세요.'})}
+ }else{
+  score-=8;tips.push({b:'눈에 띄는 주인공이 없어요',s:'풍경만 있으면 밋밋해 보여요. 사람, 나무, 벤치처럼 시선을 붙잡을 것을 초록 실루엣 자리에 두세요.'});
+ }
+ // person placement
+ const heavyRight=R.rw>R.lw*1.08,heavyLeft=R.lw>R.rw*1.08;
+ let px=sym?.5:(heavyRight?1/3:heavyLeft?2/3:(sj&&sj.x>.5?1/3:2/3));
+ if(sj&&!sym&&Math.abs(px-sj.x)<.12)px=1-px;
+ P.person={x:px,top:.29,h:.6};
+ const face=px<.45?'오른쪽':px>.55?'왼쪽':'정면';
+ let ps=`인물은 ${px<.45?'왼쪽':px>.55?'오른쪽':'가운데'} ${px===.5?'중앙선':'1/3선'}에 세우고, 눈높이를 위쪽 1/3선에 맞추세요.`;
+ if(face!=='정면')ps+=` 몸이나 시선은 ${face}(화면 안쪽)을 향하게 하면 여백이 살아요.`;
+ if(hz&&hz.c>.24&&hz.c<.42)ps+=' 지금 수평선이 머리나 목을 가로지를 수 있어요. 카메라를 허리 높이로 낮춰 수평선이 어깨 아래로 오게 하세요.';
+ tips.push({ok:1,b:'인물을 세운다면 여기',s:ps});
+ // exposure
+ if(R.lum<70){score-=8;tips.push({b:'사진이 어두워요',s:'밝은 쪽을 등지고 서거나, 화면에서 주인공을 길게 눌러 노출을 올리세요.'})}
+ else if(R.clip>.15){score-=8;tips.push({b:'밝은 부분이 하얗게 날아갔어요',s:'하늘을 탭한 뒤 노출 슬라이더를 살짝 내리면 색이 살아나요.'})}
+ else if(R.lum>200){score-=6;tips.push({b:'사진이 너무 밝아요',s:'노출을 조금 내려 보세요.'})}
+ // crop
+ P.crop=bestCrop(R,P);
+ if(P.crop)tips.push({ok:1,b:'이미 찍었다면 잘라서 살리기',s:'점선 사각형대로 잘라내면 주인공과 수평선이 1/3선에 맞아요.'});
+ tips.sort((a,b)=>(a.ok?1:0)-(b.ok?1:0));
+ return{tips,score:Math.max(20,Math.round(score)),P};
+}
+function bestCrop(R,P){
+ const sj=R.subject,hz=R.horizon;if(!sj&&!hz)return null;
+ const f=(ox,oy,s)=>{let v=.25*s;
+  if(sj){const sx=(sj.x-ox)/s,sy=(sj.y-oy)/s;if(sx<.08||sx>.92||sy<.08||sy>.92)return -9;v-=nearestThird(sx,sy).d}
+  if(hz){const hy=(hz.c-oy)/s;if(hy<.05||hy>.95)return -9;v-=.6*Math.abs(hy-(P.hTarget||1/3))}
+  return v};
+ const base=f(0,0,1);let best={v:base};
+ for(const s of[.92,.84,.76])for(let ox=0;ox<=1-s+1e-6;ox+=.02)for(let oy=0;oy<=1-s+1e-6;oy+=.02){const v=f(ox,oy,s);if(v>best.v)best={v,x:ox,y:oy,s}}
+ return best.s&&best.v-base>.04?best:null;
+}
+
+
+
+/* ---------- camera ---------- */
+async function startCam(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('이 브라우저는 카메라를 지원하지 않아요. 사파리나 크롬으로 https 주소에서 열어 주세요.');
+ stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1440}}});
+ v.srcObject=stream;await v.play();
+ v.style.transform=facing==='user'?'scaleX(-1)':'';
+}
+$('go').addEventListener('click',async()=>{
+ $('err').textContent='';
+ try{await startCam();$('start').style.display='none';loop()}
+ catch(e){$('err').textContent=e.name==='NotAllowedError'?'카메라 권한이 거부됐어요. 브라우저 설정에서 카메라를 허용한 뒤 다시 눌러 주세요.':(e.message||'카메라를 켤 수 없어요.')}
+});
+$('flip').addEventListener('click',async()=>{facing=facing==='environment'?'user':'environment';S=null;try{await startCam()}catch(e){}});
+
+/* ---------- live analysis ---------- */
+const small=document.createElement('canvas');const sctx=small.getContext('2d',{willReadFrequently:true});
+function ema(o,n,k){return o==null?n:o*(1-k)+n*k}
+function smooth(n){
+ if(!S)S={hz:null,hzMiss:0,sj:null,sjMiss:0,vl:null};
+ const k=.35;
+ if(n.horizon){const h=n.horizon;S.hz=S.hz?{a:ema(S.hz.a,h.a,k),c:ema(S.hz.c,h.c,k),frac:h.frac}:{...h};S.hz.tan=Math.tan(S.hz.a*Math.PI/180);S.hzMiss=0}
+ else if(++S.hzMiss>3)S.hz=null;
+ if(n.subject){const j=n.subject;if(S.sj&&Math.hypot(S.sj.x-j.x,S.sj.y-j.y)<.25){for(const f of['x','y','bx','by','bw','bh'])S.sj[f]=ema(S.sj[f],j[f],k)}else S.sj={...j};S.sjMiss=0}
+ else if(++S.sjMiss>3)S.sj=null;
+ S.vl=n.vline;
+ return{...n,horizon:S.hz,subject:S.sj,vline:S.vl};
+}
+function tick(){
+ if(busy||!v.videoWidth)return;busy=true;
+ try{
+  const w=160,h=Math.round(v.videoHeight*w/v.videoWidth);small.width=w;small.height=h;
+  sctx.save();if(facing==='user'){sctx.translate(w,0);sctx.scale(-1,1)}sctx.drawImage(v,0,0,w,h);sctx.restore();
+  const n=analyze(small);R=smooth(n);R.plan=plan(R);updateText();
+ }finally{busy=false}
+}
+function updateText(){
+ const {tips,score}=R.plan;
+ const fix=tips.find(t=>!t.ok);const t=fix||tips[0];
+ const now=performance.now();
+ if(t.b!==lastTip&&now-tipSince>1200){lastTip=t.b;tipSince=now;$('top').className=fix?'':'good';
+  $('top').querySelector('b').textContent=fix?t.b:'좋아요, 지금 찍으세요';
+  $('top').querySelector('span').textContent=fix?t.s:t.s}
+ $('score').firstChild.textContent=score;
+}
+let lastA=0;
+function loop(t){requestAnimationFrame(loop);if(!t||t-lastA>280){lastA=t||0;tick()}draw()}
+
+/* ---------- drawing ---------- */
+function line(x,a,b,c,d,col,w,dash){x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.stroke();x.setLineDash([])}
+function person(x,cx,top,h,col,alpha){
+ const P=[[-.05,.15],[.05,.15],[.15,.2],[.17,.5],[.12,.5],[.1,.3],[.09,.55],[.08,1],[.02,1],[0,.6],[-.02,1],[-.08,1],[-.09,.55],[-.1,.3],[-.12,.5],[-.17,.5],[-.15,.2]];
+ x.save();x.globalAlpha=alpha;x.fillStyle=col;x.beginPath();P.forEach((p,i)=>{const X=cx+p[0]*h,Y=top+p[1]*h;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.closePath();x.fill();
+ x.beginPath();x.arc(cx,top+.075*h,.07*h,0,7);x.fill();x.restore();
+}
+function spiral(x,W,H,k){
+ const phi=1.618;let r={x:0,y:0,w:phi,h:1};const pts=[];
+ for(let i=0;i<9;i++){const d=i%4;let s,cx,cy,a0;
+  if(d===0){s=r.h;cx=r.x+s;cy=r.y+r.h;a0=Math.PI;r={x:r.x+s,y:r.y,w:r.w-s,h:r.h}}
+  else if(d===1){s=r.w;cx=r.x;cy=r.y+s;a0=1.5*Math.PI;r={x:r.x,y:r.y+s,w:r.w,h:r.h-s}}
+  else if(d===2){s=r.h;cx=r.x+r.w-s;cy=r.y;a0=0;r={x:r.x,y:r.y,w:r.w-s,h:r.h}}
+  else{s=r.w;cx=r.x+s;cy=r.y+r.h-s;a0=.5*Math.PI;r={x:r.x,y:r.y,w:r.w,h:r.h-s}}
+  for(let t=0;t<=16;t++){const a=a0+t/16*Math.PI/2;pts.push([cx+s*Math.cos(a),cy+s*Math.sin(a)])}}
+ const land=W>=H;x.beginPath();pts.forEach((p,i)=>{const X=land?p[0]/phi*W:p[1]*W,Y=land?p[1]*H:p[0]/phi*H;i?x.lineTo(X,Y):x.moveTo(X,Y)});
+ x.strokeStyle='#ffffffcc';x.lineWidth=1.5*k;x.stroke();
+}
+function draw(){
+ const k=devicePixelRatio||1,cw=ov.clientWidth,ch=ov.clientHeight;
+ if(ov.width!==Math.round(cw*k)||ov.height!==Math.round(ch*k)){ov.width=Math.round(cw*k);ov.height=Math.round(ch*k)}
+ const x=ov.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,ov.width,ov.height);
+ if(!v.videoWidth)return;
+ const s=Math.min(cw/v.videoWidth,ch/v.videoHeight),dw=v.videoWidth*s,dh=v.videoHeight*s;
+ const ox=(cw-dw)/2,oy=(ch-dh)/2;
+ x.setTransform(k,0,0,k,ox*k,oy*k);
+ const W=dw,H=dh;
+ if(layers.grid)for(const t of[1/3,2/3]){line(x,t*W,0,t*W,H,'#0006',3);line(x,0,t*H,W,t*H,'#0006',3);line(x,t*W,0,t*W,H,'#fff',1.2);line(x,0,t*H,W,t*H,'#fff',1.2)}
+ if(layers.diag){line(x,0,0,W,H,'#ffffffaa',1.2,[6,6]);line(x,W,0,0,H,'#ffffffaa',1.2,[6,6])}
+ if(layers.spiral)spiral(x,W,H,1);
+ if(!R)return;const P=R.plan.P;
+ if(layers.person&&P.person)person(x,P.person.x*W,P.person.top*H,P.person.h*H,'#3ee0a0',.42);
+ const hz=R.horizon;
+ if(hz){const y0=(hz.c-hz.tan*.5*R.W/R.H)*H,y1=(hz.c+hz.tan*.5*R.W/R.H)*H,lvl=Math.abs(hz.a)<.8;
+  if(P.hTarget&&(!lvl||Math.abs(hz.c-P.hTarget)>=.07))line(x,0,P.hTarget*H,W,P.hTarget*H,'#3ee0a0',2.5,[10,7]);
+  line(x,0,y0,W,y1,lvl?'#3ee0a0':'#ff4b3a',3)}
+ const sj=R.subject;
+ if(sj){const sx=sj.x*W,sy=sj.y*H;
+  if(P.subj&&Math.hypot(P.subj[0]-sj.x,P.subj[1]-sj.y)>.04){const tx=P.subj[0]*W,ty=P.subj[1]*H;line(x,sx,sy,tx,ty,'#3ee0a0',2.5);
+   const a=Math.atan2(ty-sy,tx-sx),L=12;x.beginPath();x.moveTo(tx,ty);x.lineTo(tx-L*Math.cos(a-.45),ty-L*Math.sin(a-.45));x.lineTo(tx-L*Math.cos(a+.45),ty-L*Math.sin(a+.45));x.fillStyle='#3ee0a0';x.fill();
+   x.beginPath();x.arc(tx,ty,8,0,7);x.strokeStyle='#3ee0a0';x.lineWidth=2.5;x.stroke()}
+  x.beginPath();x.arc(sx,sy,Math.max(16,Math.min(W,H)*.06),0,7);x.strokeStyle='#ffd43b';x.lineWidth=3;x.stroke()}
+}
+
+/* ---------- capture ---------- */
+let lastBlob=null,lastUrl=null;
+$('shot').addEventListener('click',()=>{
+ if(!v.videoWidth)return;
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');
+ if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0);
+ c.toBlob(b=>{if(!b)return;lastBlob=b;if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=URL.createObjectURL(b);
+  $('thumb').src=lastUrl;$('thumb').style.display='block';
+  const d=new Date(),p=n=>String(n).padStart(2,'0');$('save').download=`gudo-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  $('save').href=lastUrl;$('sheetImg').src=lastUrl;$('sheet').classList.add('on')},'image/jpeg',.92);
+});
+$('thumb').addEventListener('click',()=>{if(lastUrl)$('sheet').classList.add('on')});
+$('close').addEventListener('click',()=>$('sheet').classList.remove('on'));
+$('share').addEventListener('click',async()=>{
+ if(!lastBlob)return;const f=new File([lastBlob],$('save').download,{type:'image/jpeg'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else $('save').click()}catch(e){}
+});
+}
+</script>
+</body>
+</html>
