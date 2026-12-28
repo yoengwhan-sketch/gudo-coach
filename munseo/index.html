@@ -1,0 +1,53 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>문서 열기</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' 'unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; manifest-src 'self'"><meta name="description" content="한글, 한셀, 워드, 엑셀, PPT, PDF를 브라우저에서 열고 다른 형식으로 저장합니다. 문서는 PC 밖으로 나가지 않습니다."><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.json"><script src="boot.js"></script>
+<link rel="stylesheet" href="lib/pdfjs/web/pdf_viewer.css"><link rel="stylesheet" href="style.css"></head><body data-view="home">
+<svg hidden><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7M6.2 9.6V19h11.6V9.6"/></symbol>
+<symbol id="i-pages" viewBox="0 0 24 24"><path d="M4 5h5v6H4zM4 14h5v5H4zM13 5h7v14h-7z"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="5.8"/><path d="m15.2 15.2 4.8 4.8"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7.5 9V4.5h9V9M7.5 16H5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-2.500M7.500 13.500h9v6h-9z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11m0-11-11 11"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m6.500 14.500 5.500-5.500 5.500 5.500"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6.500 9.500 5.500 5.500 5.500-5.500"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M4.500 5v14M19.500 5v14M8 12h8M10.500 9.500 8 12l2.500 2.500M13.500 9.500 16 12l-2.500 2.500"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="m5.500 12.500 4.300 4.300 8.700-9.300"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v8.500H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol>
+</defs></svg>
+
+<header>
+<button class="ic" id="home" title="첫 화면으로" aria-label="첫 화면으로"><svg><use href="#i-home"/></svg></button>
+<div class="doc"><span id="docIcon"></span><div><strong id="name"></strong><small id="meta"></small></div></div>
+<div class="seg" id="seg" hidden role="group" aria-label="보는 방법"><button data-v="table" aria-pressed="true">표</button><button data-v="pdf" aria-pressed="false">인쇄 모양</button></div>
+<div class="tools"><button class="ic" id="tThumb" title="쪽 목록" aria-label="쪽 목록" aria-pressed="false"><svg><use href="#i-pages"/></svg></button><button class="ic" id="tFind" title="찾기 (Ctrl+F)" aria-label="찾기"><svg><use href="#i-find"/></svg></button><button class="ic" id="tPrint" title="인쇄 (Ctrl+P)" aria-label="인쇄"><svg><use href="#i-print"/></svg></button></div>
+<button id="open" class="line" title="Ctrl+O">다른 문서</button><button id="conv" class="ink" title="Ctrl+S" aria-expanded="false" aria-controls="panel" disabled>다른 형식으로 저장</button>
+</header>
+
+<section id="start">
+<div class="hero"><div class="say"><h1>어떤 문서든<br>여기서 여세요</h1><p>끌어다 놓거나 골라 주세요. 한글, 한셀, 한쇼, 워드, 엑셀, PPT, PDF를 모두 엽니다.</p><button id="open2">문서 고르기</button></div>
+<svg id="art" viewBox="0 0 620 520" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg></div>
+<div class="recent"><div class="rh"><h2>최근에 연 문서</h2><button id="clear" class="txt" hidden>기록 지우기</button></div><ul id="list"></ul>
+<div id="none" hidden><p>아직 없습니다. 문서를 열면 여기에 모여서 다음에는 바로 누를 수 있습니다.</p><h3>이런 파일을 엽니다</h3><div id="kinds"></div><p>파일 이름 끝이 잘못 적혀 있어도 내용을 보고 알아서 엽니다.</p></div>
+<p class="safe"><svg><use href="#i-lock"/></svg>문서와 기록은 이 컴퓨터에만 있고 인터넷으로 나가지 않습니다</p></div>
+</section>
+
+<main id="work">
+<aside id="thumbs" hidden aria-label="쪽 목록"></aside>
+<section id="stage">
+<p id="note" hidden><span></span><button class="ic" id="noteX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></p>
+<div class="area">
+<div id="desk" tabindex="0"><div class="pdfViewer" id="viewer"></div></div>
+<div id="sheet" hidden><div id="grid" tabindex="0"></div><div id="tabs" role="tablist" aria-label="시트"></div></div>
+<div id="busy" hidden role="status"><div class="paper"><i></i><i></i><i></i><i></i><i></i></div><b id="busyText">문서를 여는 중입니다</b><span id="busySub"></span></div>
+<div id="fail" hidden role="alert"><span id="failIcon"></span><h2 id="failTitle"></h2><p id="failText"></p><form id="pw" hidden><input id="pwIn" type="password" autocomplete="off" aria-label="문서 비밀번호" placeholder="비밀번호"><button class="hot">열기</button></form><div class="row"><button id="site" class="ink" hidden>한컴 무료 뷰어 받는 곳 열기</button><button id="retry" class="line">다른 문서 고르기</button></div></div>
+<div id="find" hidden role="search"><svg><use href="#i-find"/></svg><input id="q" type="text" placeholder="문서에서 찾기" aria-label="문서에서 찾기"><span id="hits"></span><button class="ic" id="fPrev" aria-label="이전"><svg><use href="#i-up"/></svg></button><button class="ic" id="fNext" aria-label="다음"><svg><use href="#i-down"/></svg></button><button class="ic" id="fX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+<div id="pill" hidden><button class="ic" id="pPrev" title="이전 쪽" aria-label="이전 쪽"><svg><use href="#i-up"/></svg></button><label><input id="pNo" inputmode="numeric" aria-label="쪽 번호"><span id="pAll"></span></label><button class="ic" id="pNext" title="다음 쪽" aria-label="다음 쪽"><svg><use href="#i-down"/></svg></button><hr><button class="ic" id="zOut" title="작게 (Ctrl+-)" aria-label="작게"><svg><use href="#i-minus"/></svg></button><button id="zNow" title="원래 크기로">100%</button><button class="ic" id="zIn" title="크게 (Ctrl++)" aria-label="크게"><svg><use href="#i-plus"/></svg></button><button class="ic" id="zFit" title="너비에 맞추기 (Ctrl+0)" aria-label="너비에 맞추기"><svg><use href="#i-fit"/></svg></button></div>
+</div></section>
+<aside id="panel" hidden aria-label="다른 형식으로 저장"><div class="ph"><h2>어떤 형식으로 저장할까요?</h2><button class="ic" id="panelX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+<div id="formats" role="radiogroup" aria-label="저장할 형식"></div>
+<div class="go"><div id="about"><span id="meter"></span><p id="why"></p></div><button id="save" class="hot"></button>
+<div id="done" hidden role="status"><span class="tick"><svg><use href="#i-ok"/></svg></span><div><b id="doneText"></b><small id="doneSub"></small></div><div class="row"><button id="dOpen" class="ink">열어 보기</button><button id="dShow" class="line">폴더 보기</button></div></div>
+<p id="oops" hidden role="alert"></p></div></aside>
+</main>
+<div id="drop" hidden><b>놓으면 바로 열립니다</b></div>
+<script type="module" src="ui.js"></script></body></html>
