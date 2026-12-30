@@ -90,7 +90,7 @@ const finding = (on) => { if (on && !doc) return; $('find').hidden = !on; if (on
 let ft; $('q').oninput = () => { clearTimeout(ft); ft = setTimeout(() => search(), 180); }; $('q').onkeydown = (e) => { if (e.key === 'Enter') search(e.shiftKey ? -1 : 1); }; $('fPrev').onclick = () => search(-1); $('fNext').onclick = () => search(1); $('fX').onclick = () => finding(false); $('tFind').onclick = () => finding($('find').hidden);
 
 /* ---------- 문서 열기 ---------- */
-const only = (id) => { for (const k of ['busy', 'fail']) $(k).hidden = k !== id; const ok = id === 'doc'; $('desk').hidden = !(ok && view === 'pdf'); $('sheet').hidden = !(ok && view === 'table'); $('pill').hidden = $('desk').hidden; for (const k of ['tThumb', 'tFind', 'tPrint', 'conv']) $(k).disabled = !ok; $('tThumb').disabled = $('desk').hidden; };
+const only = (id) => { for (const k of ['busy', 'fail']) $(k).hidden = k !== id; const ok = id === 'doc'; $('desk').hidden = !(ok && view === 'pdf'); $('sheet').hidden = !(ok && view === 'table'); $('pill').hidden = $('desk').hidden; for (const k of ['tThumb', 'tFind', 'tPrint', 'conv', 'slim']) $(k).disabled = !ok; $('tThumb').disabled = $('desk').hidden; };
 async function show(v) { view = v; for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.v === v); finding(false); if (v === 'table') { thumbs(false); await showTable(); only('doc'); } else { only('doc'); await showPdf(); thumbs(pdf.numPages > 1 && innerWidth > 1000 && $('panel').hidden); fit(); $('desk').scrollTop = 0; } }
 const kb = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1048576).toFixed(1)}MB`);
 let slow;
@@ -124,15 +124,40 @@ function drawFormats() {
   if (more.children.length > 1) box.append(more); const [f, lv, w] = list[0]; box.querySelector('input').checked = true; choice(f, lv, w);
 }
 function choice(f, lv, w) { target = f; $('meter').replaceChildren(...[1, 2, 3].map((k) => el('i', { className: k <= lv ? 'on' : '' })), LV[lv]); $('why').textContent = W[w]; $('save').textContent = `${FMT[f]} 파일로 저장`; $('done').hidden = $('oops').hidden = true; $('about').hidden = false; }
-function panel(on) { if (on && !doc) return; $('panel').hidden = !on; $('conv').setAttribute('aria-expanded', on); if (doc && view === 'pdf') { if (on && innerWidth < 1300) thumbs(false); if (fitted) fit(); } if (on) $('formats').querySelector('input:checked')?.focus({ preventScroll: true }); }
+let mode = 'conv';
+function panel(on, m = 'conv') {
+  if (on && !doc) return; mode = m; $('panel').hidden = !on; $('conv').setAttribute('aria-expanded', on && m === 'conv'); $('slim').setAttribute('aria-expanded', on && m === 'slim'); if (doc && view === 'pdf') { if (on && innerWidth < 1300) thumbs(false); if (fitted) fit(); } if (!on) return;
+  const slim = m === 'slim'; $('panelT').textContent = slim ? '얼마나 줄일까요?' : '어떤 형식으로 저장할까요?'; $('formats').hidden = slim; $('levels').hidden = !slim; if (slim) levels(); else { $('save').disabled = false; const i = $('formats').querySelector('input:checked'); if (i) { i.onchange(); i.focus({ preventScroll: true }); } }
+}
+const toggle = (m) => { if (!busy) panel($('panel').hidden || mode !== m, m); };
+
+/* ---------- 용량 줄이기 ---------- */
+const LEVEL = { some: ['적당히 줄이기', '눈으로는 차이를 거의 못 느낍니다. 인쇄할 문서에 좋습니다.'], much: ['많이 줄이기', '사진이 조금 흐려집니다. 메일이나 메신저로 보낼 때 좋습니다.'] };
+let sizes = {}, level = 'some', turn = 0;
+async function levels() {
+  const my = ++turn, box = $('levels'); sizes = {}; level = 'some'; box.replaceChildren(el('p', { className: 'was' }, '지금 크기 ', el('b', { textContent: kb(doc.size) })));
+  for (const k of ['some', 'much']) { const i = el('input', { type: 'radio', name: 'lv', value: k, checked: k === level }); i.onchange = () => { level = k; lvShow(); }; box.append(el('label', {}, i, el('span', {}, el('b', { textContent: LEVEL[k][0] }), el('small', { textContent: LEVEL[k][1] })), el('em', { textContent: '재는 중' }))); }
+  box.append(el('div', { id: 'compare', hidden: true })); lvShow();
+  for (const k of ['some', 'much']) {
+    const r = await api.shrink(k); if (my !== turn || !doc) return; sizes[k] = r; const em = box.querySelector(`input[value=${k}]`).closest('label').querySelector('em');
+    if (r.error) em.textContent = '줄일 수 없음'; else if (!r.ok.useful) em.textContent = '줄일 것 없음'; else em.replaceChildren(el('b', { textContent: kb(r.ok.after) }), el('span', { textContent: `${Math.round((1 - r.ok.after / doc.size) * 100)}% 줄어듦` })); lvShow();
+    if (r.error) { sizes.some = sizes.much = r; for (const e of box.querySelectorAll('em')) e.textContent = '줄일 수 없음'; lvShow(); return; }
+  }
+  if (sizes.some.ok && !sizes.some.ok.useful && sizes.much.ok.useful) { level = 'much'; box.querySelector('input[value=much]').checked = true; lvShow(); }
+}
+function lvShow() {
+  const r = sizes[level], c = $('compare'), ok = r && r.ok && r.ok.useful; $('done').hidden = $('oops').hidden = true; $('about').hidden = false; $('save').disabled = !ok; $('save').textContent = '줄인 파일 저장'; $('meter').textContent = ''; c.hidden = !(ok && r.ok.sample);
+  $('why').textContent = !r ? '줄인 크기를 재고 있습니다. 사진이 많으면 조금 걸립니다.' : r.error ? r.error.message : !ok ? (r.ok.pictures || doc.group === 'image' ? '사진이 이미 충분히 작게 들어 있어 더 줄일 것이 없습니다.' : '사진이 없는 문서라 더 줄일 것이 없습니다.') : `${r.ok.ext !== doc.ext && r.ok.renew ? `옛 형식이라 새 형식(${r.ok.ext})으로 저장합니다. ` : ''}${doc.group === 'image' ? (r.ok.ext !== doc.ext ? `사진에 알맞은 ${r.ok.ext} 형식으로 바꿔 줄입니다.` : '사진을 더 작게 다시 담습니다.') : r.ok.changed ? `사진 ${r.ok.changed}장을 줄입니다. 글자와 표는 그대로입니다.` : '내용은 그대로 두고 더 촘촘히 담습니다.'} 원본 파일은 바뀌지 않습니다.`;
+  if (!c.hidden) c.replaceChildren(...[['원본', 0], ['줄인 뒤', 1]].map(([t, i]) => el('figure', {}, el('img', { src: r.ok.sample[i], alt: `${t} 사진 일부` }), el('figcaption', { textContent: t }))));
+}
 $('save').onclick = async () => {
-  if (busy || !target) return; busy = true; const f = target; $('done').hidden = $('oops').hidden = true; $('about').hidden = false; const lock = (v) => { for (const i of $('formats').querySelectorAll('input')) i.disabled = v; }; lock(true);
-  const r = await api.save(f); busy = false; lock(false); $('save').classList.remove('run'); $('save').textContent = `${FMT[f]} 파일로 저장`;
+  if (busy || (mode === 'conv' && !target)) return; busy = true; const f = target, slim = mode === 'slim', label = $('save').textContent; $('done').hidden = $('oops').hidden = true; $('about').hidden = false; const lock = (v) => { for (const i of $('panel').querySelectorAll('input')) i.disabled = v; }; lock(true);
+  const r = await (slim ? api.saveShrunk(level) : api.save(f)); busy = false; lock(false); $('save').classList.remove('run'); $('save').textContent = label;
   if (r.error) { $('oops').textContent = r.error.message; $('oops').hidden = false; return; } if (!r.ok) return;
-  $('doneText').textContent = r.ok.count > 1 ? `그림 ${r.ok.count}장을 저장했습니다` : '저장했습니다'; $('doneSub').textContent = r.ok.lost.length ? `${r.ok.name}. 옮기지 못했거나 달라진 것: ${r.ok.lost.join(', ')}` : r.ok.name; $('about').hidden = true; $('done').hidden = false;
+  $('doneText').textContent = r.ok.count > 1 ? `그림 ${r.ok.count}장을 저장했습니다` : slim ? `${kb(doc.size)}를 ${kb(r.ok.size)}로 줄였습니다` : '저장했습니다'; $('doneSub').textContent = r.ok.lost.length ? `${r.ok.name}. 옮기지 못했거나 달라진 것: ${r.ok.lost.join(', ')}` : r.ok.name; $('about').hidden = true; $('done').hidden = false;
 };
 api.onSaving(() => { if (!busy) return; $('save').classList.add('run'); $('save').textContent = '바꾸는 중입니다'; });
-$('dOpen').onclick = () => api.openSaved(); $('dShow').onclick = () => api.showSaved(); $('conv').onclick = () => panel($('panel').hidden); $('panelX').onclick = () => panel(false);
+$('dOpen').onclick = () => api.openSaved(); $('dShow').onclick = () => api.showSaved(); $('conv').onclick = () => toggle('conv'); $('slim').onclick = () => toggle('slim'); $('slim').hidden = !api.shrink; if (api.shrink) document.querySelector('.say p').append(' 다른 형식으로 바꾸거나 용량을 줄여 저장할 수도 있습니다.'); $('panelX').onclick = () => panel(false);
 
 /* ---------- 나머지 단추와 단축키 ---------- */
 async function print() { if (!doc || busy) return; $('tPrint').disabled = true; const r = await api.print(); $('tPrint').disabled = false; if (r.error) { $('note').firstChild.textContent = r.error.message; $('note').hidden = false; } }
@@ -141,7 +166,7 @@ $('pw').onsubmit = (e) => { e.preventDefault(); open(file, $('pwIn').value); }; 
 let depth = 0; const isFile = (e) => [...e.dataTransfer.types].includes('Files');
 addEventListener('dragenter', (e) => { if (isFile(e)) { depth++; $('drop').hidden = false; } }); addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('drop').hidden = true; } }); addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); depth = 0; $('drop').hidden = true; [...e.dataTransfer.files].forEach((x, i) => { const p = api.pathOf(x); if (i || doc || busy) api.newWindow(p); else open(p); }); });
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (e.ctrlKey) { const a = { o: choose, f: () => finding(true), p: print, s: () => panel($('panel').hidden), '=': () => zoom(1.15), '+': () => zoom(1.15), '-': () => zoom(1 / 1.15), 0: fit }[k]; if (a) { e.preventDefault(); a(); } } else if (k === 'escape') { if (!$('find').hidden) finding(false); else if (!busy) panel(false); } });
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (e.ctrlKey) { const a = { o: choose, f: () => finding(true), p: print, s: () => toggle('conv'), '=': () => zoom(1.15), '+': () => zoom(1.15), '-': () => zoom(1 / 1.15), 0: fit }[k]; if (a) { e.preventDefault(); a(); } } else if (k === 'escape') { if (!$('find').hidden) finding(false); else if (!busy) panel(false); } });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth <= 1000) thumbs(false); if (pdf && view === 'pdf' && fitted) fit(); }, 100); });
 window.__state = () => ({ busy, view, doc: !!doc, group: doc && doc.group, pages: pdf && pdf.numPages, sheets: sheets.length });
 const first = (await api.first()).ok; if (first) open(first); else home(); document.body.dataset.ready = '1';

@@ -20,7 +20,7 @@
 <div class="doc"><span id="docIcon"></span><div><strong id="name"></strong><small id="meta"></small></div></div>
 <div class="seg" id="seg" hidden role="group" aria-label="보는 방법"><button data-v="table" aria-pressed="true">표</button><button data-v="pdf" aria-pressed="false">인쇄 모양</button></div>
 <div class="tools"><button class="ic" id="tThumb" title="쪽 목록" aria-label="쪽 목록" aria-pressed="false"><svg><use href="#i-pages"/></svg></button><button class="ic" id="tFind" title="찾기 (Ctrl+F)" aria-label="찾기"><svg><use href="#i-find"/></svg></button><button class="ic" id="tPrint" title="인쇄 (Ctrl+P)" aria-label="인쇄"><svg><use href="#i-print"/></svg></button></div>
-<button id="open" class="line" title="Ctrl+O">다른 문서</button><button id="conv" class="ink" title="Ctrl+S" aria-expanded="false" aria-controls="panel" disabled>다른 형식으로 저장</button>
+<button id="open" class="line" title="Ctrl+O">다른 문서</button><button id="slim" class="line" aria-expanded="false" aria-controls="panel" hidden disabled>용량 줄이기</button><button id="conv" class="ink" title="Ctrl+S" aria-expanded="false" aria-controls="panel" disabled>다른 형식으로 저장</button>
 </header>
 
 <section id="start">
@@ -43,7 +43,8 @@
 <div id="find" hidden role="search"><svg><use href="#i-find"/></svg><input id="q" type="text" placeholder="문서에서 찾기" aria-label="문서에서 찾기"><span id="hits"></span><button class="ic" id="fPrev" aria-label="이전"><svg><use href="#i-up"/></svg></button><button class="ic" id="fNext" aria-label="다음"><svg><use href="#i-down"/></svg></button><button class="ic" id="fX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
 <div id="pill" hidden><button class="ic" id="pPrev" title="이전 쪽" aria-label="이전 쪽"><svg><use href="#i-up"/></svg></button><label><input id="pNo" inputmode="numeric" aria-label="쪽 번호"><span id="pAll"></span></label><button class="ic" id="pNext" title="다음 쪽" aria-label="다음 쪽"><svg><use href="#i-down"/></svg></button><hr><button class="ic" id="zOut" title="작게 (Ctrl+-)" aria-label="작게"><svg><use href="#i-minus"/></svg></button><button id="zNow" title="원래 크기로">100%</button><button class="ic" id="zIn" title="크게 (Ctrl++)" aria-label="크게"><svg><use href="#i-plus"/></svg></button><button class="ic" id="zFit" title="너비에 맞추기 (Ctrl+0)" aria-label="너비에 맞추기"><svg><use href="#i-fit"/></svg></button></div>
 </div></section>
-<aside id="panel" hidden aria-label="다른 형식으로 저장"><div class="ph"><h2>어떤 형식으로 저장할까요?</h2><button class="ic" id="panelX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+<aside id="panel" hidden aria-label="다른 형식으로 저장"><div class="ph"><h2 id="panelT">어떤 형식으로 저장할까요?</h2><button class="ic" id="panelX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+<div id="levels" role="radiogroup" aria-label="얼마나 줄일지" hidden></div>
 <div id="formats" role="radiogroup" aria-label="저장할 형식"></div>
 <div class="go"><div id="about"><span id="meter"></span><p id="why"></p></div><button id="save" class="hot"></button>
 <div id="done" hidden role="status"><span class="tick"><svg><use href="#i-ok"/></svg></span><div><b id="doneText"></b><small id="doneSub"></small></div><div class="row"><button id="dOpen" class="ink">열어 보기</button><button id="dShow" class="line">폴더 보기</button></div></div>
