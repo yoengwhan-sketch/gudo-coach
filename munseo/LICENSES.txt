@@ -1,6 +1,6 @@
 이 페이지에 함께 들어 있는 공개 부품 / Third-party components
 - LibreOffice WASM build, @matbee/libreoffice-converter: MPL-2.0. Source: https://github.com/matbeedotcom/libreoffice-document-converter , https://www.libreoffice.org/about-us/source-code/
-- @rhwp/core: MIT / kordoc: MIT / pptxgenjs: MIT / officecrypto-tool: MIT / pdf-lib: MIT / jszip: MIT or GPL-3.0 / pako: MIT and Zlib / upng-js: MIT / cfb: Apache-2.0
+- @rhwp/core: MIT / kordoc: MIT / pptxgenjs: MIT / officecrypto-tool: MIT / pdf-lib: MIT / jszip: MIT or GPL-3.0 / pako: MIT and Zlib / upng-js: MIT / harfbuzzjs: MIT / cfb: Apache-2.0
 - pdf.js (Mozilla): Apache-2.0, see lib/pdfjs/LICENSE
 - Nanum fonts, Pretendard: SIL OFL 1.1, see fonts/LICENSE-*.txt
 - soffice.js는 미리 띄우는 작업 실 수만 늘려 고쳤습니다 / soffice.js is modified: larger thread pool only

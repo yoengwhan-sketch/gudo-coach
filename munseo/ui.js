@@ -137,7 +137,7 @@ let sizes = {}, level = 'some', turn = 0;
 async function levels() {
   const my = ++turn, box = $('levels'); sizes = {}; level = 'some'; box.replaceChildren(el('p', { className: 'was' }, '지금 크기 ', el('b', { textContent: kb(doc.size) })));
   for (const k of ['some', 'much']) { const i = el('input', { type: 'radio', name: 'lv', value: k, checked: k === level }); i.onchange = () => { level = k; lvShow(); }; box.append(el('label', {}, i, el('span', {}, el('b', { textContent: LEVEL[k][0] }), el('small', { textContent: LEVEL[k][1] })), el('em', { textContent: '재는 중' }))); }
-  box.append(el('div', { id: 'compare', hidden: true })); lvShow();
+  box.append(el('dl', { id: 'cuts', hidden: true }), el('div', { id: 'compare', hidden: true })); lvShow();
   for (const k of ['some', 'much']) {
     const r = await api.shrink(k); if (my !== turn || !doc) return; sizes[k] = r; const em = box.querySelector(`input[value=${k}]`).closest('label').querySelector('em');
     if (r.error) em.textContent = '줄일 수 없음'; else if (!r.ok.useful) em.textContent = '줄일 것 없음'; else em.replaceChildren(el('b', { textContent: kb(r.ok.after) }), el('span', { textContent: `${Math.round((1 - r.ok.after / doc.size) * 100)}% 줄어듦` })); lvShow();
@@ -145,9 +145,16 @@ async function levels() {
   }
   if (sizes.some.ok && !sizes.some.ok.useful && sizes.much.ok.useful) { level = 'much'; box.querySelector('input[value=much]').checked = true; lvShow(); }
 }
+// 어디서 얼마나 줄었는지. 다 더하면 전체 줄어든 크기가 된다.
+const CUT = { photo: '사진', font: '글꼴에서 안 쓴 글자', twice: '겹쳐 든 자료', unused: '안 쓰는 자료', empty: '비어 있는 칸' };
+function cuts(o) {
+  const total = doc.size - o.after, l = Object.entries(CUT).map(([k, t]) => [t, o.saved[k] || 0]).filter((x) => x[1] >= 1024), sum = l.reduce((a, x) => a + x[1], 0); if (sum > total) for (const x of l) x[1] *= total / sum; else if (total - sum >= 1024 || !l.length) l.push(['느슨하게 담긴 부분', total - sum]);
+  return [el('dt', { className: 'ct', textContent: '줄어드는 곳' }), ...l.sort((a, b) => b[1] - a[1]).map(([t, n]) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: kb(n) })))];
+}
 function lvShow() {
   const r = sizes[level], c = $('compare'), ok = r && r.ok && r.ok.useful; $('done').hidden = $('oops').hidden = true; $('about').hidden = false; $('save').disabled = !ok; $('save').textContent = '줄인 파일 저장'; $('meter').textContent = ''; c.hidden = !(ok && r.ok.sample);
-  $('why').textContent = !r ? '줄인 크기를 재고 있습니다. 사진이 많으면 조금 걸립니다.' : r.error ? r.error.message : !ok ? (r.ok.pictures || doc.group === 'image' ? '사진이 이미 충분히 작게 들어 있어 더 줄일 것이 없습니다.' : '사진이 없는 문서라 더 줄일 것이 없습니다.') : `${r.ok.ext !== doc.ext && r.ok.renew ? `옛 형식이라 새 형식(${r.ok.ext})으로 저장합니다. ` : ''}${doc.group === 'image' ? (r.ok.ext !== doc.ext ? `사진에 알맞은 ${r.ok.ext} 형식으로 바꿔 줄입니다.` : '사진을 더 작게 다시 담습니다.') : r.ok.changed ? `사진 ${r.ok.changed}장을 줄입니다. 글자와 표는 그대로입니다.` : '내용은 그대로 두고 더 촘촘히 담습니다.'} 원본 파일은 바뀌지 않습니다.`;
+  $('why').textContent = !r ? '줄인 크기를 재고 있습니다. 사진이 많으면 조금 걸립니다.' : r.error ? r.error.message : !ok ? (doc.group === 'image' ? '사진이 이미 충분히 작아 더 줄일 것이 없습니다.' : '사진, 글꼴, 안 쓰는 자료까지 살펴봤지만 이미 작게 담겨 있어 더 줄일 것이 없습니다.') : `${r.ok.ext !== doc.ext && r.ok.renew ? `옛 형식이라 새 형식(${r.ok.ext})으로 저장합니다. ` : ''}${doc.group === 'image' ? (r.ok.ext !== doc.ext ? `사진에 알맞은 ${r.ok.ext} 형식으로 바꿔 줄입니다.` : '사진을 더 작게 다시 담습니다.') : '글자와 표는 그대로입니다.'}${r.ok.saved.font > 1024 && doc.group !== 'pdf' ? ' 넣어 둔 글꼴에는 문서에 쓴 글자만 남으니, 나중에 내용을 고칠 때는 원본을 쓰세요.' : ''} 원본 파일은 바뀌지 않습니다.`;
+  $('cuts').hidden = !ok || doc.group === 'image'; if (!$('cuts').hidden) $('cuts').replaceChildren(...cuts(r.ok));
   if (!c.hidden) c.replaceChildren(...[['원본', 0], ['줄인 뒤', 1]].map(([t, i]) => el('figure', {}, el('img', { src: r.ok.sample[i], alt: `${t} 사진 일부` }), el('figcaption', { textContent: t }))));
 }
 $('save').onclick = async () => {
