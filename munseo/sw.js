@@ -1,5 +1,5 @@
 // 창 격리 표시를 붙이고, 인터넷이 끊겨도 열리게 화면 파일을 담아 둔다. 문서는 여기를 지나가지 않는다.
-const NAME = 'munseo-shell-1.2.0';
+const NAME = 'munseo-shell-1.2.1';
 addEventListener('install', () => skipWaiting());
 addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('munseo-shell-') && k !== NAME) await caches.delete(k); await clients.claim(); })()));
 const mark = (r) => { const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp'); h.set('Cross-Origin-Resource-Policy', 'same-origin'); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); };

@@ -127,12 +127,12 @@ function choice(f, lv, w) { target = f; $('meter').replaceChildren(...[1, 2, 3].
 let mode = 'conv';
 function panel(on, m = 'conv') {
   if (on && !doc) return; mode = m; $('panel').hidden = !on; $('conv').setAttribute('aria-expanded', on && m === 'conv'); $('slim').setAttribute('aria-expanded', on && m === 'slim'); if (doc && view === 'pdf') { if (on && innerWidth < 1300) thumbs(false); if (fitted) fit(); } if (!on) return;
-  const slim = m === 'slim'; $('panelT').textContent = slim ? '얼마나 줄일까요?' : '어떤 형식으로 저장할까요?'; $('formats').hidden = slim; $('levels').hidden = !slim; if (slim) levels(); else { $('save').disabled = false; const i = $('formats').querySelector('input:checked'); if (i) { i.onchange(); i.focus({ preventScroll: true }); } }
+  const slim = m === 'slim'; $('panelT').textContent = slim ? '어떻게 줄일까요?' : '어떤 형식으로 저장할까요?'; $('formats').hidden = slim; $('levels').hidden = !slim; if (slim) levels(); else { $('save').disabled = false; const i = $('formats').querySelector('input:checked'); if (i) { i.onchange(); i.focus({ preventScroll: true }); } }
 }
 const toggle = (m) => { if (!busy) panel($('panel').hidden || mode !== m, m); };
 
 /* ---------- 용량 줄이기 ---------- */
-const LEVEL = { some: ['적당히 줄이기', '눈으로는 차이를 거의 못 느낍니다. 인쇄할 문서에 좋습니다.'], much: ['많이 줄이기', '사진이 조금 흐려집니다. 메일이나 메신저로 보낼 때 좋습니다.'] };
+const LEVEL = { some: ['화질 우선', '눈으로는 차이를 거의 못 느낍니다. 인쇄할 문서에 좋습니다.'], much: ['용량 우선', '사진이 조금 흐려집니다. 메일이나 메신저로 보낼 때 좋습니다.'] };
 let sizes = {}, level = 'some', turn = 0;
 async function levels() {
   const my = ++turn, box = $('levels'); sizes = {}; level = 'some'; box.replaceChildren(el('p', { className: 'was' }, '지금 크기 ', el('b', { textContent: kb(doc.size) })));
